@@ -70,7 +70,11 @@ class IkarioApp:
         self.file_picker = ft.FilePicker()
         self.dir_picker = ft.FilePicker()
         self.save_picker = ft.FilePicker()
-        self.page.overlay.extend([self.file_picker, self.dir_picker, self.save_picker])
+        # Flet 1.x: FilePicker is a Service (not a Control/overlay)
+        try:
+            self.page.services.extend([self.file_picker, self.dir_picker, self.save_picker])
+        except Exception:
+            self.page.overlay.extend([self.file_picker, self.dir_picker, self.save_picker])
 
         self._build_shell()
         self.refresh_projects()
