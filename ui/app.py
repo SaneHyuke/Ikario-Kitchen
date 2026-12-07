@@ -52,8 +52,16 @@ class IkarioApp:
         self.page.theme_mode = ft.ThemeMode.DARK
         self.page.bgcolor = BG
         self.page.padding = 0
-        self.page.window_min_width = 1100
-        self.page.window_min_height = 720
+        # Flet 1.x uses page.window.*, older versions used page.window_min_*
+        try:
+            self.page.window.min_width = 1100
+            self.page.window.min_height = 720
+        except Exception:
+            try:
+                self.page.window_min_width = 1100
+                self.page.window_min_height = 720
+            except Exception:
+                pass
 
         self.status_text = ft.Text("Pronto.", color=MUTED, size=12)
         self.project_dropdown = ft.Dropdown(label=self.t("dashboard.current"), width=320, options=[], on_change=self.on_project_change)
@@ -90,9 +98,14 @@ class IkarioApp:
         self.save_picker.save_file(file_name="ikario-kitchen.log")
 
     def toast(self, msg: str):
-        self.page.snack_bar = ft.SnackBar(ft.Text(msg))
-        self.page.snack_bar.open = True
-        self.page.update()
+        sb = ft.SnackBar(ft.Text(msg))
+        try:
+            # Flet 1.x
+            self.page.open(sb)
+        except Exception:
+            self.page.snack_bar = sb
+            self.page.snack_bar.open = True
+            self.page.update()
 
     def set_status(self, msg: str):
         self.status_text.value = msg
