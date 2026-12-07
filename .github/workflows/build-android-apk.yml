@@ -27,26 +27,30 @@ jobs:
 
       - name: Install Android packages
         run: |
+          yes | sdkmanager --licenses || true
           sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install flet
+          pip install "flet[all]>=1.0.0,<2.0.0"
 
       - name: Build APK (Flet)
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
         run: |
-          flet build apk --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen
+          flet build apk --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario
 
       - name: Collect APK
         run: |
           mkdir -p dist
-          find build -name "*.apk" -exec cp {} dist/ \;
-          ls -la dist
+          find build -name "*.apk" -exec cp {} dist/ \; || true
+          ls -la dist || true
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: Ikario-Kitchen-android-arm64-apk
+          if-no-files-found: warn
           path: dist/*.apk

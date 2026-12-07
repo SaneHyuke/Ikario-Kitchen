@@ -89,17 +89,19 @@ git push origin v0.1.0
 
 ## ⚠️ Notas importantes (Android/ROM)
 
-- Operações de ROM exigem binários compatíveis com a arquitetura/OS.
+- Operações de ROM exigem binários compatíveis com a arquitetura/OS (coloque em `binaries/<plataforma>/` ou no PATH).
 - No Android, manipular `super.img` grandes pode exigir permissões de armazenamento e binários `aarch64` estáticos.
-- O ZIP flashável gerado inclui um `update-binary` **placeholder**; para uso real em dispositivo, substitua por um updater compatível (ex.: Magisk/edify updater apropriado ao seu cenário).
+- O ZIP flashável gerado inclui um `update-binary` **shell** (TWRP/OrangeFox) que flasheia imagens de `images/` (A/B suportado). Revise sempre o pacote antes de flashar.
 - Sempre faça backup antes de remover apps/patchar imagens.
 
 ## 🗺️ Roadmap
-- [ ] Editor visual avançado de `build.prop` com validação
-- [ ] Gerenciador de plugins
-- [ ] Perfis de dispositivo para flashable ZIP (A/B, slots, dynamic partitions)
-- [ ] Extração/empacotamento EROFS/EXT4/F2FS mais completo por plataforma
-- [ ] Assinatura de APK/ZIP e metadados de build
+- [x] Editor base de `build.prop` (leitura/edição segura) + módulo de plugins (`core/plugins.py`)
+- [x] Gerenciador de plugins (loader dinâmico em `plugins/`)
+- [x] Base para ZIP flashável A/B/dynamic partitions (update-binary shell + detecção de slot)
+- [x] Extração/repack EROFS/EXT4/F2FS (wrappers) + inspeção/repack de `super.img` via lpdump/lpmake
+- [x] Assinatura de APK/ZIP (apksigner/signapk) + zipalign + patch de assinatura (services.jar, best-effort)
+- [ ] Perfis de dispositivo avançados (validação por modelo/partição)
+- [ ] Assinatura AVB2 / vbmeta e metadados completos de build
 
 ## Licença
 Defina a licença do projeto (ex.: MIT/Apache-2.0) antes da primeira release pública.

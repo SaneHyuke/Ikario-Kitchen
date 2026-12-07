@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import stat
 import zipfile
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -72,16 +73,127 @@ class Builder:
         payload_steps = "\n".join([f'ui_print("Installing {name}...");' for name in copied]) or 'ui_print("No images included.");'
         script = updater_script or UPDATER_SCRIPT_TEMPLATE.format(payload_steps=payload_steps)
         (staging / "META-INF" / "com" / "google" / "android" / "updater-script").write_text(script, encoding="utf-8")
-        # update-binary placeholder: real device builds should include a compatible update-binary.
+        # Shell update-binary compatible with TWRP/OrangeFox recovery environments.
         (staging / "META-INF" / "com" / "google" / "android" / "update-binary").write_text(
-            "#!/sbin/sh\n# Placeholder update-binary. Replace with a device-compatible binary.\nexit 0\n",
+            """#!/sbin/sh
+# Ikario Kitchen flashable ZIP (shell update-binary)
+# Compatible with TWRP/OrangeFox (shell-based updater).
+
+OUTFD="$2"
+ZIPFILE="$3"
+
+ui_print() {
+  if [ -n "$OUTFD" ]; then
+    echo "ui_print $1" > /proc/self/fd/$OUTFD 2>/dev/null || echo "ui_print $1"
+    echo "ui_print" > /proc/self/fd/$OUTFD 2>/dev/null || true
+  else
+    echo "$1"
+  fi
+}
+
+abort() {
+  ui_print "ERROR: $1"
+  exit 1
+}
+
+getprop() {
+  if command -v getprop >/dev/null 2>&1; then
+    command getprop "$1" 2>/dev/null
+  elif [ -f /default.prop ]; then
+    grep "^$1=" /default.prop 2>/dev/null | cut -d= -f2-
+  fi
+}
+
+find_block() {
+  local name="$1"
+  local slot="$2"
+  if [ -n "$slot" ]; then
+    for p in "/dev/block/by-name/${name}_${slot}" "/dev/block/mapper/${name}_${slot}" "/dev/block/bootdevice/by-name/${name}_${slot}"; do
+      [ -e "$p" ] && echo "$p" && return 0
+    done
+  fi
+  for p in "/dev/block/by-name/${name}" "/dev/block/mapper/${name}" "/dev/block/bootdevice/by-name/${name}"; do
+    [ -e "$p" ] && echo "$p" && return 0
+  done
+  return 1
+}
+
+flash_image() {
+  local img="$1"
+  local part="$2"
+  local block
+  block=$(find_block "$part" "$SLOT")
+  if [ -z "$block" ]; then
+    ui_print "- Skipping $part (block not found)"
+    return 0
+  fi
+  ui_print "- Flashing $part -> $block"
+  if command -v dd >/dev/null 2>&1; then
+    dd if="$img" of="$block" bs=4M conv=fsync 2>/dev/null || dd if="$img" of="$block" bs=4096 conv=fsync || abort "Failed flashing $part"
+  elif command -v flash_image >/dev/null 2>&1; then
+    flash_image "$block" "$img" || abort "Failed flashing $part"
+  else
+    cat "$img" > "$block" || abort "Failed flashing $part"
+  fi
+  sync
+}
+
+ui_print "================================="
+ui_print " Ikario Kitchen - Flashable ROM  "
+ui_print "================================="
+
+SLOT=$(getprop ro.boot.slot_suffix)
+[ -z "$SLOT" ] && SLOT=$(getprop ro.boot.slot)
+if [ -n "$SLOT" ] && [ "$SLOT" != "_a" ] && [ "$SLOT" != "_b" ]; then
+  SLOT="_${SLOT}"
+fi
+[ -n "$SLOT" ] && ui_print "Detected slot: $SLOT"
+
+TMPDIR=/tmp/ikario_install
+rm -rf "$TMPDIR"
+mkdir -p "$TMPDIR" || abort "Cannot create temp dir"
+
+ui_print "Extracting package..."
+unzip -o "$ZIPFILE" "images/*" -d "$TMPDIR" >/dev/null 2>&1 || abort "Failed to extract ZIP"
+
+if [ ! -d "$TMPDIR/images" ]; then
+  ui_print "No images/ directory found. Nothing to flash."
+  rm -rf "$TMPDIR"
+  exit 0
+fi
+
+for img in "$TMPDIR"/images/*.img; do
+  [ -f "$img" ] || continue
+  base=$(basename "$img")
+  part="${base%.img}"
+  case "$part" in
+    super)
+      flash_image "$img" "super"
+      ;;
+    *)
+      flash_image "$img" "$part"
+      ;;
+  esac
+done
+
+rm -rf "$TMPDIR"
+ui_print "Done."
+exit 0
+""",
             encoding="utf-8",
         )
 
         with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
             for file in staging.rglob("*"):
                 if file.is_file():
-                    z.write(file, file.relative_to(staging))
+                    arc = file.relative_to(staging)
+                    info = zipfile.ZipInfo(str(arc))
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    if arc.as_posix().endswith("update-binary") or arc.as_posix().endswith("updater-script"):
+                        info.external_attr = (0o755 << 16)
+                    else:
+                        info.external_attr = (0o644 << 16)
+                    z.writestr(info, file.read_bytes())
 
         shutil.rmtree(staging, ignore_errors=True)
         log.info("Flashable ZIP created: %s", out)

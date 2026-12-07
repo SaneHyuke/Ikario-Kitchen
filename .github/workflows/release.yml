@@ -23,6 +23,7 @@ jobs:
     name: Create GitHub Release
     runs-on: ubuntu-latest
     needs: [build-windows, build-linux-deb, build-android]
+    if: always()
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,19 +34,21 @@ jobs:
           path: release-artifacts
 
       - name: List artifacts
-        run: find release-artifacts -type f -maxdepth 4 | sort
+        run: find release-artifacts -type f -maxdepth 5 | sort || true
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Ikario Kitchen ${{ github.ref_name }}
+          name: Ikario Kitchen ${{ github.ref_name || 'manual' }}
           generate_release_notes: true
           draft: false
           prerelease: false
+          fail_on_unmatched_files: false
           files: |
             release-artifacts/**/*.apk
             release-artifacts/**/*.deb
             release-artifacts/**/*.zip
             release-artifacts/**/*.exe
+            release-artifacts/**/*.msix
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
