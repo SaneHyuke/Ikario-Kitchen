@@ -75,6 +75,7 @@ Icon=ikario-kitchen
 Terminal=false
 Type=Application
 Categories=Utility;Development;
+StartupWMClass=ikario_kitchen
 EOF
 
 if [ -n "$EXEC" ]; then
@@ -96,7 +97,16 @@ chmod 755 "$STAGE/usr/bin/ikario-kitchen"
 
 if [ -f "assets/icons/ikario-kitchen.png" ]; then
   cp assets/icons/ikario-kitchen.png "$STAGE/usr/share/icons/hicolor/256x256/apps/ikario-kitchen.png"
+  mkdir -p "$STAGE/usr/share/pixmaps"
+  cp assets/icons/ikario-kitchen.png "$STAGE/usr/share/pixmaps/ikario-kitchen.png"
 fi
+# Install extra icon sizes if present
+for s in 128 64 48 32; do
+  if [ -f "assets/icons/ikario-kitchen-${s}.png" ]; then
+    mkdir -p "$STAGE/usr/share/icons/hicolor/${s}x${s}/apps"
+    cp "assets/icons/ikario-kitchen-${s}.png" "$STAGE/usr/share/icons/hicolor/${s}x${s}/apps/ikario-kitchen.png"
+  fi
+done
 
 dpkg-deb --build "$STAGE" "$DIST_DIR/${PKG_NAME}_${VERSION}_${ARCH}.deb"
 echo "Built $DIST_DIR/${PKG_NAME}_${VERSION}_${ARCH}.deb"
