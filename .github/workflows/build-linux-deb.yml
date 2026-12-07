@@ -31,11 +31,23 @@ jobs:
           pip install -r requirements.txt
           pip install "flet[all]>=1.0.0,<2.0.0"
 
+      - name: Build source .deb (CPU compatible)
+        run: |
+          chmod +x scripts/build_deb_source.sh
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ] || [ "$VERSION" = "main" ]; then VERSION="0.1.0"; fi
+          ./scripts/build_deb_source.sh "$VERSION"
+          ls -la dist/
+
       - name: Build Linux app (Flet)
+        id: flet_build
+        continue-on-error: true
         run: |
           flet build linux --yes --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario
 
-      - name: Build .deb package
+      - name: Build Flet .deb package
+        if: steps.flet_build.outcome == 'success'
+        continue-on-error: true
         run: |
           chmod +x scripts/build_deb.sh
           VERSION="${GITHUB_REF_NAME#v}"
@@ -46,6 +58,6 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ikario-Kitchen-linux-amd64-deb
+          name: Ikario-Kitchen-linux-deb
           if-no-files-found: warn
           path: dist/*.deb
