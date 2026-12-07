@@ -149,7 +149,7 @@ class IkarioApp:
 
         header = ft.Container(
             bgcolor="#1A1A1A",
-            padding=ft.padding.symmetric(horizontal=20, vertical=12),
+            padding=ft.Padding.symmetric(horizontal=20, vertical=12),
             content=ft.Row(
                 [
                     ft.Row([
@@ -158,7 +158,7 @@ class IkarioApp:
                         ft.Container(
                             content=ft.Text(f"v{VERSION}", size=11, color=ACCENT),
                             bgcolor="#0F2A35",
-                            padding=ft.padding.symmetric(horizontal=8, vertical=4),
+                            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
                             border_radius=8,
                         ),
                     ], spacing=10),
@@ -169,7 +169,7 @@ class IkarioApp:
         )
 
         body = ft.Row([self.nav_rail, ft.VerticalDivider(width=1, color="#2A2A2A"), self.content_area], expand=True, spacing=0)
-        footer = ft.Container(padding=ft.padding.symmetric(horizontal=16, vertical=6), bgcolor="#161616", content=ft.Row([self.status_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
+        footer = ft.Container(padding=ft.Padding.symmetric(horizontal=16, vertical=6), bgcolor="#161616", content=ft.Row([self.status_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
 
         self.page.add(ft.Column([header, body, ft.Container(padding=10, content=self.log_panel.container), footer], expand=True, spacing=0))
 

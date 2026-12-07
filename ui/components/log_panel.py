@@ -14,7 +14,7 @@ class LogPanel:
     def _build(self) -> ft.Container:
         return ft.Container(
             bgcolor="#151515",
-            border=ft.border.all(1, "#2A2A2A"),
+            border=ft.Border.all(1, "#2A2A2A"),
             border_radius=10,
             padding=10,
             content=ft.Column(
