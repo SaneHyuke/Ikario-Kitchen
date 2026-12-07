@@ -6,6 +6,7 @@ from typing import Callable, Optional
 
 import flet as ft
 
+from core.android_bridge import get_storage_status, request_android_storage_permission_note
 from core.binary_manager import BinaryManager
 from core.boot import BootManager
 from core.builder import Builder
@@ -15,8 +16,11 @@ from core.extractor import Extractor
 from core.i18n import I18n
 from core.logger import get_logger, setup_logger
 from core.partition import PartitionManager
+from core.patching import PatchingManager
 from core.project_manager import ProjectManager
 from core.props import read_build_prop, write_build_prop
+from core.samsung_csc import apply_presets, list_presets, load_cscfeature
+from core.super_manager import SuperManager
 from ui.components.log_panel import LogPanel
 
 
@@ -43,6 +47,8 @@ class IkarioApp:
         self.boot = BootManager(self.binaries)
         self.builder = Builder(self.binaries)
         self.debloater = Debloater()
+        self.patching = PatchingManager(self.binaries)
+        self.super_mgr = SuperManager(self.binaries)
         self.current_project = None
         self.log_panel = LogPanel(title=self.t("logs.title"), on_export=self.export_log)
         self.logger = setup_logger(listener=self._on_log)
@@ -143,8 +149,11 @@ class IkarioApp:
                 ft.NavigationRailDestination(icon=ft.Icons.DASHBOARD_OUTLINED, selected_icon=ft.Icons.DASHBOARD, label=self.t("nav.dashboard")),
                 ft.NavigationRailDestination(icon=ft.Icons.FOLDER_ZIP_OUTLINED, selected_icon=ft.Icons.FOLDER_ZIP, label=self.t("nav.extractor")),
                 ft.NavigationRailDestination(icon=ft.Icons.STORAGE_OUTLINED, selected_icon=ft.Icons.STORAGE, label=self.t("nav.partitions")),
+                ft.NavigationRailDestination(icon=ft.Icons.LAYERS_OUTLINED, selected_icon=ft.Icons.LAYERS, label=self.t("nav.super")),
                 ft.NavigationRailDestination(icon=ft.Icons.MEMORY_OUTLINED, selected_icon=ft.Icons.MEMORY, label=self.t("nav.boot")),
                 ft.NavigationRailDestination(icon=ft.Icons.CLEANING_SERVICES_OUTLINED, selected_icon=ft.Icons.CLEANING_SERVICES, label=self.t("nav.debloater")),
+                ft.NavigationRailDestination(icon=ft.Icons.TUNE_OUTLINED, selected_icon=ft.Icons.TUNE, label=self.t("nav.csc")),
+                ft.NavigationRailDestination(icon=ft.Icons.SECURITY_OUTLINED, selected_icon=ft.Icons.SECURITY, label=self.t("nav.patching")),
                 ft.NavigationRailDestination(icon=ft.Icons.BUILD_OUTLINED, selected_icon=ft.Icons.BUILD, label=self.t("nav.builder")),
                 ft.NavigationRailDestination(icon=ft.Icons.SETTINGS_OUTLINED, selected_icon=ft.Icons.SETTINGS, label=self.t("nav.settings")),
             ],
@@ -179,7 +188,18 @@ class IkarioApp:
 
     def on_nav_change(self, e):
         idx = e.control.selected_index
-        pages = [self.show_dashboard, self.show_extractor, self.show_partitions, self.show_boot, self.show_debloater, self.show_builder, self.show_settings]
+        pages = [
+            self.show_dashboard,
+            self.show_extractor,
+            self.show_partitions,
+            self.show_super,
+            self.show_boot,
+            self.show_debloater,
+            self.show_csc,
+            self.show_patching,
+            self.show_builder,
+            self.show_settings,
+        ]
         pages[idx]()
         self.page.update()
 
@@ -517,6 +537,254 @@ class IkarioApp:
             card(ft.Text("O ZIP gerado inclui META-INF com updater-script dinâmico e um update-binary placeholder (substitua por um binário compatível com o dispositivo). Super.img pode ser reempacotado via módulo core/partition.", color=MUTED)),
         ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
 
+
+    # ---------------- Super.img ----------------
+    def show_super(self):
+        super_img = ft.TextField(label=self.t("super.image"), expand=True)
+        info_text = ft.Text("Carregue uma super.img para inspecionar.", color=MUTED)
+        table = ft.DataTable(columns=[
+            ft.DataColumn(ft.Text("Partição")),
+            ft.DataColumn(ft.Text("Grupo")),
+            ft.DataColumn(ft.Text("Tamanho")),
+            ft.DataColumn(ft.Text("Readonly")),
+        ], rows=[])
+        groups_text = ft.Text("", color=MUTED, selectable=True)
+        out_img = ft.TextField(label="Saída super.img (repack)", expand=True, value=str((self.current_project.output_dir / "super.new.img") if self.current_project else ""))
+        part_images = ft.TextField(label="Imagens para repack (nome=caminho, uma por linha)", multiline=True, min_lines=4,
+                                   value="system=\nvendor=\nproduct=\nsystem_ext=\nodm=")
+        device_size_field = ft.TextField(label="Tamanho do dispositivo super (bytes)", width=320)
+        group_name_field = ft.TextField(label="Grupo", width=220, value="main")
+
+        def pick_super(_):
+            async def _pick():
+                def on_pick(e: ft.FilePickerResultEvent):
+                    if e.files:
+                        super_img.value = e.files[0].path
+                        self.page.update()
+                self.file_picker.on_result = on_pick
+                await self.file_picker.pick_files(allow_multiple=False)
+            self.page.run_task(_pick)
+
+        def inspect(_):
+            if not super_img.value:
+                self.toast("Selecione uma super.img")
+                return
+            def work():
+                return self.super_mgr.inspect(super_img.value)
+            def done(result, err):
+                if err:
+                    self.toast(f"Erro: {err}")
+                    return
+                table.rows.clear()
+                for part in result.get("partitions", []):
+                    size = part.get("size") or 0
+                    table.rows.append(ft.DataRow(cells=[
+                        ft.DataCell(ft.Text(str(part.get("name","")))),
+                        ft.DataCell(ft.Text(str(part.get("group","")))),
+                        ft.DataCell(ft.Text(f"{size} ({size/1024/1024:.2f} MB)" if size else "-")),
+                        ft.DataCell(ft.Text(str(part.get("readonly", "")))),
+                    ]))
+                groups = result.get("groups", [])
+                g_lines = []
+                for g in groups:
+                    g_lines.append(f"{g.get('name')}: max={g.get('maximum_size')} flags={g.get('flags')}")
+                groups_text.value = "\n".join(g_lines) or "Sem grupos detectados."
+                device_size_field.value = str(result.get("size") or "")
+                size = result.get("size") or 0
+                used = result.get("used") or 0
+                free = result.get("free_estimate")
+                info = f"Imagem: {result.get('image')} | Tamanho super: {size} ({size/1024/1024:.2f} MB)"
+                if free is not None:
+                    info += f" | Usado: {used} | Livre (estimado): {free}"
+                if result.get("error"):
+                    info += f" | Aviso: {result.get('error')}"
+                info_text.value = info
+                self.page.update()
+            self.run_bg(work, done=done)
+
+        def do_repack(_):
+            if not out_img.value or not device_size_field.value:
+                self.toast("Informe saída e tamanho do dispositivo.")
+                return
+            def work():
+                device_size = int(device_size_field.value.strip())
+                group = group_name_field.value.strip() or "main"
+                parts = []
+                for line in (part_images.value or "").splitlines():
+                    line = line.strip()
+                    if not line or "=" not in line:
+                        continue
+                    name, path = line.split("=", 1)
+                    name = name.strip(); path = path.strip()
+                    if name and path:
+                        parts.append({"name": name, "image": path, "group": group, "readonly": True})
+                if not parts:
+                    raise ValueError("Nenhuma partição válida informada (use nome=caminho).")
+                groups = {group: device_size}
+                return self.super_mgr.repack(out_img.value, device_size=device_size, groups=groups, partitions=parts)
+            def done(result, err):
+                if err:
+                    self.toast(f"Erro: {err}")
+                else:
+                    self.toast(f"super.img recriada: {result['output']}")
+            self.run_bg(work, done=done)
+
+        self.content_area.content = ft.Column([
+            ft.Text(self.t("super.title"), size=28, weight=ft.FontWeight.BOLD),
+            card(ft.Column([
+                ft.Row([super_img, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_super)]),
+                ft.Row([ft.Button(self.t("super.inspect"), icon=ft.Icons.SEARCH, bgcolor=ACCENT, color="white", on_click=inspect)]),
+                info_text,
+                ft.Text("Grupos:", weight=ft.FontWeight.BOLD),
+                groups_text,
+                ft.Container(content=ft.Column([table], scroll=ft.ScrollMode.AUTO), height=220),
+            ], spacing=10)),
+            card(ft.Column([
+                ft.Text("Repack super.img (lpmake)", weight=ft.FontWeight.BOLD),
+                ft.Row([device_size_field, group_name_field], spacing=10),
+                part_images,
+                out_img,
+                ft.Button(self.t("super.repack"), icon=ft.Icons.BUILD, bgcolor=ACCENT, color="white", on_click=do_repack),
+            ], spacing=10)),
+        ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
+
+    # ---------------- Samsung CSC ----------------
+    def show_csc(self):
+        csc_path = ft.TextField(label=self.t("csc.file"), expand=True)
+        status = ft.Text("", color=MUTED)
+        features_view = ft.Column(spacing=4, scroll=ft.ScrollMode.AUTO, height=220)
+        preset_checks = []
+        presets = list_presets()
+        preset_col = ft.Column(spacing=4)
+        for name, updates in presets.items():
+            cb = ft.Checkbox(label=f"{name} ({', '.join(updates.keys())})", value=False)
+            preset_checks.append((name, cb))
+            preset_col.controls.append(cb)
+
+        def pick_csc(_):
+            async def _pick():
+                def on_pick(e: ft.FilePickerResultEvent):
+                    if e.files:
+                        csc_path.value = e.files[0].path
+                        self.page.update()
+                self.file_picker.on_result = on_pick
+                await self.file_picker.pick_files(allow_multiple=False)
+            self.page.run_task(_pick)
+
+        def load(_):
+            if not csc_path.value:
+                self.toast("Selecione o cscfeature.xml")
+                return
+            def work():
+                return load_cscfeature(csc_path.value)
+            def done(result, err):
+                if err:
+                    self.toast(f"Erro: {err}")
+                    return
+                status.value = f"Arquivo: {result['path']} | Método: {result['method']} | Features: {len(result['features'])}"
+                features_view.controls.clear()
+                for k, v in list(result['features'].items())[:200]:
+                    features_view.controls.append(ft.Text(f"{k} = {v}", size=12, selectable=True))
+                self.page.update()
+            self.run_bg(work, done=done)
+
+        def apply(_):
+            if not csc_path.value:
+                self.toast("Selecione o cscfeature.xml")
+                return
+            selected = [name for name, cb in preset_checks if cb.value]
+            if not selected:
+                self.toast("Selecione ao menos um preset.")
+                return
+            def work():
+                return apply_presets(csc_path.value, selected, enabled=True)
+            def done(result, err):
+                if err:
+                    self.toast(f"Erro: {err}")
+                else:
+                    self.toast(f"Presets aplicados: {', '.join(result['presets'])} (backup .bak criado)")
+                    load(None)
+            self.run_bg(work, done=done)
+
+        self.content_area.content = ft.Column([
+            ft.Text(self.t("csc.title"), size=28, weight=ft.FontWeight.BOLD),
+            card(ft.Column([
+                ft.Row([csc_path, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_csc)]),
+                ft.Row([ft.Button(self.t("csc.load"), bgcolor=ACCENT, color="white", on_click=load), ft.OutlinedButton(self.t("csc.apply"), on_click=apply)]),
+                status,
+            ], spacing=10)),
+            card(ft.Column([ft.Text(self.t("csc.presets"), weight=ft.FontWeight.BOLD), preset_col], spacing=8)),
+            card(ft.Column([ft.Text(self.t("csc.features"), weight=ft.FontWeight.BOLD), ft.Container(bgcolor="#111111", border_radius=8, padding=10, content=features_view)], spacing=8)),
+        ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
+
+    # ---------------- Patching / Signing ----------------
+    def show_patching(self):
+        apk_in = ft.TextField(label="APK/JAR/ZIP de entrada", expand=True)
+        apk_out = ft.TextField(label="Saída assinada/alinhada", expand=True)
+        services_jar = ft.TextField(label="services.jar (patch de assinatura)", expand=True)
+        work_dir = ft.TextField(label="Diretório de trabalho (smali)", expand=True, value=str((self.current_project.work_dir / "patch_work") if self.current_project else ""))
+
+        def pick_in(_):
+            async def _pick():
+                def on_pick(e: ft.FilePickerResultEvent):
+                    if e.files:
+                        apk_in.value = e.files[0].path
+                        name = Path(apk_in.value).name
+                        apk_out.value = str(Path(apk_in.value).with_name(name.replace('.', '_signed.', 1)))
+                        self.page.update()
+                self.file_picker.on_result = on_pick
+                await self.file_picker.pick_files(allow_multiple=False)
+            self.page.run_task(_pick)
+
+        def pick_jar(_):
+            async def _pick():
+                def on_pick(e: ft.FilePickerResultEvent):
+                    if e.files:
+                        services_jar.value = e.files[0].path
+                        self.page.update()
+                self.file_picker.on_result = on_pick
+                await self.file_picker.pick_files(allow_multiple=False)
+            self.page.run_task(_pick)
+
+        def do_zipalign(_):
+            if not apk_in.value or not apk_out.value:
+                self.toast("Informe entrada e saída.")
+                return
+            self.run_bg(lambda: self.patching.zipalign(apk_in.value, apk_out.value), done=lambda r, err: self.toast(f"Erro: {err}") if err else self.toast("Zipalign concluído."))
+
+        def do_sign(_):
+            if not apk_in.value or not apk_out.value:
+                self.toast("Informe entrada e saída.")
+                return
+            self.run_bg(lambda: self.patching.sign_apk(apk_in.value, apk_out.value), done=lambda r, err: self.toast(f"Erro: {err}") if err else self.toast("Assinatura concluída."))
+
+        def do_patch_services(_):
+            if not services_jar.value or not work_dir.value:
+                self.toast("Informe services.jar e diretório de trabalho.")
+                return
+            self.run_bg(lambda: self.patching.patch_services_jar(services_jar.value, work_dir.value),
+                        done=lambda r, err: self.toast(f"Erro: {err}") if err else self.toast(f"Patch aplicado ({r['patch']['count']} arquivos smali). Dex gerado em {r['patched_dex']}"))
+
+        self.content_area.content = ft.Column([
+            ft.Text(self.t("patching.title"), size=28, weight=ft.FontWeight.BOLD),
+            card(ft.Column([
+                ft.Text(self.t("patching.apk_tools"), weight=ft.FontWeight.BOLD),
+                ft.Row([apk_in, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_in)]),
+                apk_out,
+                ft.Row([
+                    ft.Button(self.t("patching.zipalign"), bgcolor=ACCENT, color="white", on_click=do_zipalign),
+                    ft.Button(self.t("patching.sign"), on_click=do_sign),
+                ], spacing=10),
+                ft.Text("Usa zipalign/apksigner (ou signapk). Chaves padrão: assets/keys/testkey.*", color=MUTED, size=12),
+            ], spacing=10)),
+            card(ft.Column([
+                ft.Text(self.t("patching.framework"), weight=ft.FontWeight.BOLD),
+                ft.Row([services_jar, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_jar)]),
+                work_dir,
+                ft.Button(self.t("patching.patch_services"), bgcolor=ACCENT, color="white", on_click=do_patch_services),
+                ft.Text("Descompila com baksmali/smali (Java). Faz backup do JAR original. Patch best-effort para métodos de assinatura.", color=MUTED, size=12),
+            ], spacing=10)),
+        ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
     # ---------------- Settings ----------------
     def show_settings(self):
         lang = ft.Dropdown(label=self.t("settings.language"), width=220, value=self.i18n.locale,
@@ -551,9 +819,22 @@ class IkarioApp:
         refresh_bins()
 
         manifest_hint = str(self.binaries.base_dir / "manifest.json")
+        env = get_storage_status()
+        env_lines = [
+            f"Android: {env.get('is_android')}",
+            f"Root (su): {env.get('has_root')}",
+            f"Shizuku: {env.get('has_shizuku')}",
+            f"Storage leitura: {env.get('storage_readable')}",
+            f"Storage escrita: {env.get('storage_writable')}",
+            f"Base sugerida: {env.get('suggested_base')}",
+        ]
+        env_text = ft.Text("\n".join(env_lines), color=MUTED, size=12, selectable=True)
+        env_note = ft.Text(request_android_storage_permission_note() if env.get('is_android') else "Ambiente desktop/Linux: acesso a arquivos padrão do sistema.", color=MUTED, size=12)
+
         self.content_area.content = ft.Column([
             ft.Text(self.t("settings.title"), size=28, weight=ft.FontWeight.BOLD),
             card(ft.Column([lang, info], spacing=10)),
+            card(ft.Column([ft.Text(self.t("settings.environment"), weight=ft.FontWeight.BOLD), env_text, env_note], spacing=8)),
             card(ft.Column([
                 ft.Row([ft.Text(self.t("settings.binaries"), weight=ft.FontWeight.BOLD), ft.OutlinedButton(self.t("settings.check"), on_click=refresh_bins)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 ft.Container(content=ft.Column([table], scroll=ft.ScrollMode.AUTO), height=320),

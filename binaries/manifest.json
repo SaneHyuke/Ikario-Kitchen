@@ -1,0 +1,51 @@
+{
+  "windows": {
+    "magiskboot": "",
+    "lpunpack": "",
+    "lpmake": "",
+    "lpdump": "",
+    "mkfs.erofs": "",
+    "extract.erofs": "",
+    "simg2img": "",
+    "img2simg": "",
+    "7z": "",
+    "payload-dumper-go": "",
+    "zipalign": "",
+    "apksigner": "",
+    "signapk": "",
+    "baksmali": "",
+    "smali": ""
+  },
+  "linux_x64": {
+    "magiskboot": "",
+    "lpunpack": "",
+    "lpmake": "",
+    "lpdump": "",
+    "mkfs.erofs": "",
+    "extract.erofs": "",
+    "simg2img": "",
+    "img2simg": "",
+    "payload-dumper-go": "",
+    "zipalign": "",
+    "apksigner": "",
+    "signapk": "",
+    "baksmali": "",
+    "smali": ""
+  },
+  "android_arm64": {
+    "magiskboot": "",
+    "lpunpack": "",
+    "lpmake": "",
+    "lpdump": "",
+    "mkfs.erofs": "",
+    "extract.erofs": "",
+    "simg2img": "",
+    "img2simg": "",
+    "payload-dumper-go": "",
+    "zipalign": "",
+    "apksigner": "",
+    "signapk": "",
+    "baksmali": "",
+    "smali": ""
+  }
+}

@@ -23,11 +23,17 @@ TOOLS = [
     "img2simg",
     "lpunpack",
     "lpmake",
+    "lpdump",
     "mkfs.erofs",
     "extract.erofs",
     "fsck.erofs",
     "magiskboot",
     "payload-dumper-go",
+    "zipalign",
+    "apksigner",
+    "signapk",
+    "baksmali",
+    "smali",
 ]
 
 # Optional per-platform filename overrides.
@@ -38,12 +44,30 @@ NAME_OVERRIDES: Dict[str, Dict[str, str]] = {
         "img2simg": "img2simg.exe",
         "lpunpack": "lpunpack.exe",
         "lpmake": "lpmake.exe",
+        "lpdump": "lpdump.exe",
         "mkfs.erofs": "mkfs.erofs.exe",
         "extract.erofs": "extract.erofs.exe",
         "fsck.erofs": "fsck.erofs.exe",
         "magiskboot": "magiskboot.exe",
         "payload-dumper-go": "payload-dumper-go.exe",
-    }
+        "zipalign": "zipalign.exe",
+        "apksigner": "apksigner.jar",
+        "signapk": "signapk.jar",
+        "baksmali": "baksmali.jar",
+        "smali": "smali.jar",
+    },
+    "linux_x64": {
+        "apksigner": "apksigner.jar",
+        "signapk": "signapk.jar",
+        "baksmali": "baksmali.jar",
+        "smali": "smali.jar",
+    },
+    "android_arm64": {
+        "apksigner": "apksigner.jar",
+        "signapk": "signapk.jar",
+        "baksmali": "baksmali.jar",
+        "smali": "smali.jar",
+    },
 }
 
 
