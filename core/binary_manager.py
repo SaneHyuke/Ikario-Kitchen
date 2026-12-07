@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+import json
+import os
+import platform
+import shutil
+import stat
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import requests
+
+from .config import BINARIES_DIR, ensure_app_dirs, get_platform_key, platform_bin_dir
+from .logger import get_logger
+
+log = get_logger()
+
+# Logical tool names used by the core.
+TOOLS = [
+    "7z",
+    "simg2img",
+    "img2simg",
+    "lpunpack",
+    "lpmake",
+    "mkfs.erofs",
+    "extract.erofs",
+    "fsck.erofs",
+    "magiskboot",
+    "payload-dumper-go",
+]
+
+# Optional per-platform filename overrides.
+NAME_OVERRIDES: Dict[str, Dict[str, str]] = {
+    "windows": {
+        "7z": "7z.exe",
+        "simg2img": "simg2img.exe",
+        "img2simg": "img2simg.exe",
+        "lpunpack": "lpunpack.exe",
+        "lpmake": "lpmake.exe",
+        "mkfs.erofs": "mkfs.erofs.exe",
+        "extract.erofs": "extract.erofs.exe",
+        "fsck.erofs": "fsck.erofs.exe",
+        "magiskboot": "magiskboot.exe",
+        "payload-dumper-go": "payload-dumper-go.exe",
+    }
+}
+
+
+@dataclass
+class ToolStatus:
+    name: str
+    path: Optional[Path]
+    exists: bool
+    executable: bool
+    source: str  # "bundled" | "system" | "missing"
+
+
+class BinaryManager:
+    def __init__(self, base_dir: Path = BINARIES_DIR):
+        ensure_app_dirs()
+        self.base_dir = base_dir
+        self.platform_key = get_platform_key()
+        self.bin_dir = platform_bin_dir()
+
+    def tool_filename(self, name: str) -> str:
+        return NAME_OVERRIDES.get(self.platform_key, {}).get(name, name)
+
+    def resolve(self, name: str) -> ToolStatus:
+        filename = self.tool_filename(name)
+        bundled = self.bin_dir / filename
+        if bundled.exists():
+            return ToolStatus(name, bundled, True, os.access(bundled, os.X_OK), "bundled")
+        # Windows also check without .exe in some bundles
+        if self.platform_key == "windows":
+            alt = self.bin_dir / name
+            if alt.exists():
+                return ToolStatus(name, alt, True, os.access(alt, os.X_OK), "bundled")
+        system = shutil.which(filename) or shutil.which(name)
+        if system:
+            p = Path(system)
+            return ToolStatus(name, p, True, os.access(p, os.X_OK), "system")
+        return ToolStatus(name, bundled, False, False, "missing")
+
+    def status_all(self) -> List[ToolStatus]:
+        return [self.resolve(t) for t in TOOLS]
+
+    def ensure_executable(self, path: Path) -> None:
+        if platform.system().lower() == "windows":
+            return
+        mode = path.stat().st_mode
+        path.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    def load_manifest(self, manifest_path: Path) -> Dict:
+        return json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    def download_tool(self, name: str, url: str, timeout: int = 60) -> Path:
+        dest = self.bin_dir / self.tool_filename(name)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        log.info("Downloading %s -> %s", url, dest)
+        with requests.get(url, stream=True, timeout=timeout) as r:
+            r.raise_for_status()
+            tmp = dest.with_suffix(dest.suffix + ".part")
+            with open(tmp, "wb") as f:
+                for chunk in r.iter_content(chunk_size=1024 * 256):
+                    if chunk:
+                        f.write(chunk)
+            tmp.replace(dest)
+        self.ensure_executable(dest)
+        log.info("Tool ready: %s", dest)
+        return dest
+
+    def install_from_manifest(self, manifest_path: Path) -> List[Path]:
+        """Manifest format: {"windows": {"magiskboot": "https://..."}, "linux_x64": {...}}"""
+        manifest = self.load_manifest(manifest_path)
+        platform_map = manifest.get(self.platform_key, {})
+        installed: List[Path] = []
+        for name, url in platform_map.items():
+            if not url:
+                continue
+            try:
+                installed.append(self.download_tool(name, url))
+            except Exception as e:
+                log.error("Failed to download %s: %s", name, e)
+        return installed
+
+    def summary(self) -> Dict[str, Dict[str, object]]:
+        out: Dict[str, Dict[str, object]] = {}
+        for s in self.status_all():
+            out[s.name] = {
+                "exists": s.exists,
+                "path": str(s.path) if s.path else None,
+                "source": s.source,
+                "executable": s.executable,
+            }
+        return out

@@ -1,0 +1,46 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install flet
+
+      - name: Build Windows app (Flet)
+        run: |
+          flet build windows --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          if (Test-Path build/windows) {
+            Compress-Archive -Path build/windows/* -DestinationPath dist/Ikario-Kitchen-windows-x64.zip -Force
+          }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ikario-Kitchen-windows-x64
+          path: |
+            dist/Ikario-Kitchen-windows-x64.zip
+            build/windows/**

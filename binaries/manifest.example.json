@@ -1,0 +1,33 @@
+{
+  "windows": {
+    "magiskboot": "https://example.com/magiskboot.exe",
+    "lpunpack": "https://example.com/lpunpack.exe",
+    "lpmake": "https://example.com/lpmake.exe",
+    "mkfs.erofs": "https://example.com/mkfs.erofs.exe",
+    "extract.erofs": "https://example.com/extract.erofs.exe",
+    "simg2img": "https://example.com/simg2img.exe",
+    "img2simg": "https://example.com/img2simg.exe",
+    "7z": "https://example.com/7z.exe",
+    "payload-dumper-go": "https://example.com/payload-dumper-go.exe"
+  },
+  "linux_x64": {
+    "magiskboot": "https://example.com/linux/magiskboot",
+    "lpunpack": "https://example.com/linux/lpunpack",
+    "lpmake": "https://example.com/linux/lpmake",
+    "mkfs.erofs": "https://example.com/linux/mkfs.erofs",
+    "extract.erofs": "https://example.com/linux/extract.erofs",
+    "simg2img": "https://example.com/linux/simg2img",
+    "img2simg": "https://example.com/linux/img2simg",
+    "payload-dumper-go": "https://example.com/linux/payload-dumper-go"
+  },
+  "android_arm64": {
+    "magiskboot": "https://example.com/android-arm64/magiskboot",
+    "lpunpack": "https://example.com/android-arm64/lpunpack",
+    "lpmake": "https://example.com/android-arm64/lpmake",
+    "mkfs.erofs": "https://example.com/android-arm64/mkfs.erofs",
+    "extract.erofs": "https://example.com/android-arm64/extract.erofs",
+    "simg2img": "https://example.com/android-arm64/simg2img",
+    "img2simg": "https://example.com/android-arm64/img2simg",
+    "payload-dumper-go": "https://example.com/android-arm64/payload-dumper-go"
+  }
+}

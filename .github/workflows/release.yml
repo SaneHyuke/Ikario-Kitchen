@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    uses: ./.github/workflows/build-windows.yml
+
+  build-linux-deb:
+    uses: ./.github/workflows/build-linux-deb.yml
+
+  build-android:
+    uses: ./.github/workflows/build-android-apk.yml
+
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [build-windows, build-linux-deb, build-android]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: List artifacts
+        run: find release-artifacts -type f -maxdepth 4 | sort
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Ikario Kitchen ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            release-artifacts/**/*.apk
+            release-artifacts/**/*.deb
+            release-artifacts/**/*.zip
+            release-artifacts/**/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

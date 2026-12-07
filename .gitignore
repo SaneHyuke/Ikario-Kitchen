@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Flet/Flutter
+.flutter-plugins
+.flutter-plugins-dependencies
+.dart_tool/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Ikario runtime
+projects/*/
+!projects/.gitkeep
+binaries/windows/*
+!binaries/windows/.gitkeep
+binaries/linux_x64/*
+!binaries/linux_x64/.gitkeep
+binaries/android_arm64/*
+!binaries/android_arm64/.gitkeep
+*.log
+*.bak
+
+# Local packaging
+*.deb
+*.apk
+*.zip
+*.tar
+*.tar.md5
+*.img
+*.bin
