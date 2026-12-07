@@ -26,7 +26,7 @@ jobs:
       - name: Build Windows app (Flet)
         shell: pwsh
         run: |
-          flet build windows --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario --copyright "Copyright (C) 2026 Ikario Kitchen"
+          flet build windows --yes --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario --copyright "Copyright (C) 2026 Ikario Kitchen"
 
       - name: Package portable ZIP
         shell: pwsh
@@ -35,13 +35,12 @@ jobs:
           if (Test-Path build/windows) {
             Compress-Archive -Path build/windows/* -DestinationPath dist/Ikario-Kitchen-windows-x64-portable.zip -Force
           }
-          Get-ChildItem -Recurse build -Include *.exe,*.msix | Copy-Item -Destination dist -ErrorAction SilentlyContinue
-          Get-ChildItem dist
+          Get-ChildItem -Recurse build -Include *.exe,*.msix -ErrorAction SilentlyContinue | Copy-Item -Destination dist -ErrorAction SilentlyContinue
+          if (Test-Path dist) { Get-ChildItem dist }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: Ikario-Kitchen-windows-x64
           if-no-files-found: warn
-          path: |
-            dist/*
+          path: dist/*

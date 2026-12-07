@@ -23,13 +23,16 @@ jobs:
           python-version: "3.11"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android packages
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
-
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}" >> $GITHUB_ENV
+          SDKMANAGER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
+          else
+            echo "sdkmanager not found, using preinstalled SDK"
+          fi
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -37,10 +40,8 @@ jobs:
           pip install "flet[all]>=1.0.0,<2.0.0"
 
       - name: Build APK (Flet)
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
         run: |
-          flet build apk --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario
+          flet build apk --yes --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario
 
       - name: Collect APK
         run: |

@@ -33,7 +33,7 @@ jobs:
 
       - name: Build Linux app (Flet)
         run: |
-          flet build linux --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario
+          flet build linux --yes --project IkarioKitchen --product "Ikario Kitchen" --org com.ikario.kitchen --company Ikario
 
       - name: Build .deb package
         run: |
