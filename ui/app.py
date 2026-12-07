@@ -16,6 +16,7 @@ from core.extractor import Extractor
 from core.i18n import I18n
 from core.logger import get_logger, setup_logger
 from core.partition import PartitionManager
+from core.plugins import PluginManager
 from core.patching import PatchingManager
 from core.project_manager import ProjectManager
 from core.props import read_build_prop, write_build_prop
@@ -50,7 +51,7 @@ class IkarioApp:
         self.patching = PatchingManager(self.binaries)
         self.super_mgr = SuperManager(self.binaries)
         self.current_project = None
-        self.log_panel = LogPanel(title=self.t("logs.title"), on_export=self.export_log)
+        self.log_panel = LogPanel(title=self.t("logs.title"), on_export=self.export_log, export_label=self.t("logs.export"), clear_label=self.t("logs.clear"))
         self.logger = setup_logger(listener=self._on_log)
         self.log = get_logger()
 
@@ -490,6 +491,54 @@ class IkarioApp:
         category.on_select = load_entries
         load_entries()
 
+        prop_path = ft.TextField(label="build.prop (caminho)", expand=True,
+                                 value=str((self.current_project.work_dir / "system" / "system" / "build.prop") if self.current_project else ""))
+        prop_key = ft.TextField(label="Chave (ex: ro.product.model)", expand=True)
+        prop_value = ft.TextField(label="Valor", expand=True)
+        prop_status = ft.Text("", color=MUTED)
+
+        def pick_prop(_):
+            async def _pick():
+                def on_pick(e: ft.FilePickerResultEvent):
+                    if e.files:
+                        prop_path.value = e.files[0].path
+                        self.page.update()
+                self.file_picker.on_result = on_pick
+                await self.file_picker.pick_files(allow_multiple=False)
+            self.page.run_task(_pick)
+
+        def load_prop(_):
+            if not prop_path.value:
+                self.toast("Informe o caminho do build.prop")
+                return
+            try:
+                props = read_build_prop(prop_path.value)
+                # show a few common keys
+                common = ["ro.product.model","ro.product.brand","ro.product.device","ro.build.version.release","ro.build.display.id"]
+                lines = []
+                for k in common:
+                    if k in props:
+                        lines.append(f"{k}={props[k]}")
+                prop_status.value = f"Carregado: {len(props)} chaves. " + (" | ".join(lines[:3]) if lines else "")
+                if lines:
+                    prop_key.value = common[0]
+                    prop_value.value = props.get(common[0],"")
+                self.page.update()
+            except Exception as ex:
+                self.toast(f"Erro: {ex}")
+
+        def save_prop(_):
+            if not prop_path.value or not prop_key.value:
+                self.toast("Informe caminho e chave.")
+                return
+            try:
+                write_build_prop(prop_path.value, {prop_key.value.strip(): prop_value.value})
+                prop_status.value = f"Salvo: {prop_key.value.strip()}={prop_value.value} (backup .bak)"
+                self.toast("build.prop atualizado.")
+                self.page.update()
+            except Exception as ex:
+                self.toast(f"Erro: {ex}")
+
         self.content_area.content = ft.Column([
             ft.Text(self.t("debloater.title"), size=28, weight=ft.FontWeight.BOLD),
             card(ft.Column([
@@ -497,6 +546,14 @@ class IkarioApp:
                 ft.Row([category, ft.OutlinedButton(self.t("debloater.scan"), on_click=load_entries)], spacing=10),
                 ft.Container(bgcolor="#111111", border_radius=8, padding=10, content=pkg_list),
                 ft.Button(self.t("debloater.remove"), bgcolor=ACCENT, color="white", on_click=remove_selected),
+            ], spacing=10)),
+            card(ft.Column([
+                ft.Text("Editor de build.prop", weight=ft.FontWeight.BOLD),
+                ft.Row([prop_path, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_prop)]),
+                prop_key,
+                prop_value,
+                ft.Row([ft.Button("Carregar", on_click=load_prop), ft.Button("Salvar", bgcolor=ACCENT, color="white", on_click=save_prop)], spacing=10),
+                prop_status,
             ], spacing=10)),
             card(ft.Text("Catálogo inicial: Google, Samsung, Xiaomi/MIUI e Facebook. Antes de remover, um backup é salvo em debloat_backup/.", color=MUTED)),
         ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
@@ -507,6 +564,7 @@ class IkarioApp:
                                     value=str((self.current_project.work_dir) if self.current_project else ""))
         out_zip = ft.TextField(label="Saída ZIP flashável", expand=True, value=str((self.current_project.output_dir / "IkarioROM-flashable.zip") if self.current_project else ""))
         out_tar = ft.TextField(label="Saída TAR (Odin)", expand=True, value=str((self.current_project.output_dir / "IkarioROM.tar") if self.current_project else ""))
+        slot = ft.Dropdown(label="Slot/Perfil", width=220, value="auto", options=[ft.dropdown.Option("auto"), ft.dropdown.Option("a"), ft.dropdown.Option("b"), ft.dropdown.Option("a_only")])
 
         def collect_lines():
             return [l.strip() for l in (images_field.value or "").splitlines() if l.strip()]
@@ -530,7 +588,7 @@ class IkarioApp:
             card(ft.Column([
                 images_field,
                 out_zip,
-                ft.Row([ft.Button(self.t("builder.build_zip"), bgcolor=ACCENT, color="white", on_click=do_zip)], spacing=10),
+                ft.Row([slot, ft.Button(self.t("builder.build_zip"), bgcolor=ACCENT, color="white", on_click=do_zip)], spacing=10),
                 out_tar,
                 ft.Row([ft.OutlinedButton(self.t("builder.build_tar"), on_click=do_tar)], spacing=10),
             ], spacing=10)),
@@ -812,8 +870,23 @@ class IkarioApp:
 
         def change_lang(_):
             self.i18n.load(lang.value)
-            self.toast("Idioma alterado. Reabra a página para aplicar em todos os rótulos.")
-            refresh_bins()
+            old_logs = list(self.log_panel.list_view.controls)
+            self.log_panel = LogPanel(title=self.t("logs.title"), on_export=self.export_log, export_label=self.t("logs.export"), clear_label=self.t("logs.clear"))
+            for item in old_logs:
+                self.log_panel.list_view.controls.append(item)
+            self.logger = setup_logger(listener=self._on_log)
+            self.page.controls.clear()
+            self.page.overlay.clear()
+            self.file_picker = ft.FilePicker()
+            self.dir_picker = ft.FilePicker()
+            self.save_picker = ft.FilePicker()
+            self.page.overlay.extend([self.file_picker, self.dir_picker, self.save_picker])
+            self._build_shell()
+            self.refresh_projects()
+            self.nav_rail.selected_index = 9
+            self.show_settings()
+            self.page.update()
+            self.toast(f"Idioma: {lang.value}")
 
         lang.on_select = change_lang
         refresh_bins()
@@ -831,6 +904,25 @@ class IkarioApp:
         env_text = ft.Text("\n".join(env_lines), color=MUTED, size=12, selectable=True)
         env_note = ft.Text(request_android_storage_permission_note() if env.get('is_android') else "Ambiente desktop/Linux: acesso a arquivos padrão do sistema.", color=MUTED, size=12)
 
+        # Plugins
+        pm_plugins = PluginManager()
+        plugins_list = ft.Column(spacing=6)
+        def refresh_plugins(_=None):
+            plugins_list.controls.clear()
+            for meta in pm_plugins.discover():
+                status = "habilitado" if meta.enabled else "desabilitado"
+                plugins_list.controls.append(ft.Container(bgcolor=CARD_ALT, border_radius=8, padding=10, content=ft.Row([
+                    ft.Column([ft.Text(meta.name, weight=ft.FontWeight.BOLD), ft.Text(f"v{meta.version} - {meta.description or 'Sem descrição'}", size=11, color=MUTED), ft.Text(f"Hooks: {', '.join(meta.hooks) or '-'}", size=11, color=MUTED)], spacing=2, expand=True),
+                    ft.Text(status, color="#6EE7A8" if meta.enabled else MUTED),
+                ])))
+            if not plugins_list.controls:
+                plugins_list.controls.append(ft.Text("Nenhum plugin em plugins/. Adicione uma pasta com plugin.json + plugin.py.", color=MUTED))
+            try:
+                self.page.update()
+            except Exception:
+                pass
+        refresh_plugins()
+
         self.content_area.content = ft.Column([
             ft.Text(self.t("settings.title"), size=28, weight=ft.FontWeight.BOLD),
             card(ft.Column([lang, info], spacing=10)),
@@ -840,6 +932,10 @@ class IkarioApp:
                 ft.Container(content=ft.Column([table], scroll=ft.ScrollMode.AUTO), height=320),
                 ft.Text(f"Manifesto opcional para download: {manifest_hint}", size=11, color=MUTED),
                 ft.Text("Coloque os binários em binaries/windows, binaries/linux_x64 ou binaries/android_arm64.", size=11, color=MUTED),
+            ], spacing=10)),
+            card(ft.Column([
+                ft.Row([ft.Text("Plugins", weight=ft.FontWeight.BOLD), ft.OutlinedButton("Atualizar plugins", on_click=refresh_plugins)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                plugins_list,
             ], spacing=10)),
         ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
 

@@ -4,11 +4,13 @@ import flet as ft
 
 
 class LogPanel:
-    def __init__(self, title: str = "Logs", on_export=None, on_clear=None):
+    def __init__(self, title: str = "Logs", on_export=None, on_clear=None, export_label: str = "Exportar log", clear_label: str = "Limpar"):
         self.list_view = ft.ListView(expand=True, spacing=2, auto_scroll=True)
         self.title = title
         self.on_export = on_export
         self.on_clear = on_clear
+        self.export_label = export_label
+        self.clear_label = clear_label
         self.container = self._build()
 
     def _build(self) -> ft.Container:
@@ -24,8 +26,8 @@ class LogPanel:
                             ft.Text(self.title, weight=ft.FontWeight.BOLD),
                             ft.Row(
                                 [
-                                    ft.TextButton("Exportar log", on_click=self._export),
-                                    ft.TextButton("Limpar", on_click=self._clear),
+                                    ft.TextButton(self.export_label, on_click=self._export),
+                                    ft.TextButton(self.clear_label, on_click=self._clear),
                                 ],
                                 spacing=0,
                             ),
