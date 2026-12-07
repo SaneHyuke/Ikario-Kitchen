@@ -64,7 +64,7 @@ class IkarioApp:
                 pass
 
         self.status_text = ft.Text("Pronto.", color=MUTED, size=12)
-        self.project_dropdown = ft.Dropdown(label=self.t("dashboard.current"), width=320, options=[], on_change=self.on_project_change)
+        self.project_dropdown = ft.Dropdown(label=self.t("dashboard.current"), width=320, options=[], on_select=self.on_project_change)
         self.content_area = ft.Container(expand=True, padding=20)
         self.nav_rail = None
         self.file_picker = ft.FilePicker()
@@ -86,7 +86,7 @@ class IkarioApp:
         except Exception:
             pass
 
-    def export_log(self):
+    async def export_log(self):
         if not self.log_panel.list_view.controls:
             return
         def on_result(e: ft.FilePickerResultEvent):
@@ -95,7 +95,7 @@ class IkarioApp:
             Path(e.path).write_text("\n".join([c.value for c in self.log_panel.list_view.controls if isinstance(c, ft.Text)]), encoding="utf-8")
             self.toast(f"Log exportado: {e.path}")
         self.save_picker.on_result = on_result
-        self.save_picker.save_file(file_name="ikario-kitchen.log")
+        await self.save_picker.save_file(file_name="ikario-kitchen.log")
 
     def toast(self, msg: str):
         sb = ft.SnackBar(ft.Text(msg))
@@ -261,7 +261,7 @@ class IkarioApp:
 
         self.content_area.content = ft.Column([
             ft.Text(self.t("dashboard.title"), size=28, weight=ft.FontWeight.BOLD),
-            card(ft.Row([name_field, ft.ElevatedButton(self.t("common.create"), icon=ft.Icons.ADD, on_click=create_project, bgcolor=ACCENT, color="white"),
+            card(ft.Row([name_field, ft.Button(self.t("common.create"), icon=ft.Icons.ADD, on_click=create_project, bgcolor=ACCENT, color="white"),
                           ft.OutlinedButton(self.t("common.clean"), on_click=clean_project),
                           ft.OutlinedButton(self.t("common.delete"), on_click=delete_project),
                           ft.OutlinedButton(self.t("common.refresh"), on_click=lambda _: (self.refresh_projects(), self.show_dashboard(), self.page.update()))], spacing=10, wrap=True)),
@@ -274,7 +274,7 @@ class IkarioApp:
         out = ft.TextField(label=self.t("extractor.output"), expand=True, value=str(self.current_project.work_dir) if self.current_project else "")
         detected = ft.Text("-", color=MUTED)
 
-        def pick_file(_):
+        async def pick_file(_):
             def on_pick(e: ft.FilePickerResultEvent):
                 if e.files:
                     src.value = e.files[0].path
@@ -282,15 +282,15 @@ class IkarioApp:
                     detected.value = d
                     self.page.update()
             self.file_picker.on_result = on_pick
-            self.file_picker.pick_files(allow_multiple=False)
+            await self.file_picker.pick_files(allow_multiple=False)
 
-        def pick_out(_):
+        async def pick_out(_):
             def on_pick(e: ft.FilePickerResultEvent):
                 if e.path:
                     out.value = e.path
                     self.page.update()
             self.dir_picker.on_result = on_pick
-            self.dir_picker.get_directory_path()
+            await self.dir_picker.get_directory_path()
 
         def do_extract(_):
             if not src.value:
@@ -317,7 +317,7 @@ class IkarioApp:
                 ft.Row([src, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_file, tooltip=self.t("common.browse"))]),
                 ft.Row([out, ft.IconButton(ft.Icons.FOLDER, on_click=pick_out, tooltip=self.t("common.browse"))]),
                 ft.Row([ft.Text(self.t("extractor.detected") + ": "), detected]),
-                ft.ElevatedButton(self.t("extractor.extract"), icon=ft.Icons.PLAY_ARROW, bgcolor=ACCENT, color="white", on_click=do_extract),
+                ft.Button(self.t("extractor.extract"), icon=ft.Icons.PLAY_ARROW, bgcolor=ACCENT, color="white", on_click=do_extract),
             ], spacing=10)),
             card(ft.Text("Suporta: .zip, .tar, .tar.md5, .ozip, payload.bin e super.img (dinâmico). Imagens EXT4/EROFS/F2FS são detectadas no módulo de partições.", color=MUTED)),
         ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
@@ -330,7 +330,7 @@ class IkarioApp:
         source_dir = ft.TextField(label="Pasta de origem (repack)", expand=True)
         out_img = ft.TextField(label="Imagem de saída", expand=True)
 
-        def pick_img(_):
+        async def pick_img(_):
             def on_pick(e: ft.FilePickerResultEvent):
                 if e.files:
                     image.value = e.files[0].path
@@ -339,15 +339,15 @@ class IkarioApp:
                         fs.value = detected
                     self.page.update()
             self.file_picker.on_result = on_pick
-            self.file_picker.pick_files(allow_multiple=False)
+            await self.file_picker.pick_files(allow_multiple=False)
 
-        def pick_src_dir(_):
+        async def pick_src_dir(_):
             def on_pick(e: ft.FilePickerResultEvent):
                 if e.path:
                     source_dir.value = e.path
                     self.page.update()
             self.dir_picker.on_result = on_pick
-            self.dir_picker.get_directory_path()
+            await self.dir_picker.get_directory_path()
 
         def do_extract(_):
             if not image.value or not out_dir.value:
@@ -371,13 +371,13 @@ class IkarioApp:
                 ft.Text("Extrair imagem", weight=ft.FontWeight.BOLD),
                 ft.Row([image, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_img)]),
                 out_dir,
-                ft.Row([fs, ft.ElevatedButton(self.t("partitions.extract"), bgcolor=ACCENT, color="white", on_click=do_extract)], spacing=10),
+                ft.Row([fs, ft.Button(self.t("partitions.extract"), bgcolor=ACCENT, color="white", on_click=do_extract)], spacing=10),
             ], spacing=10)),
             card(ft.Column([
                 ft.Text("Reempacotar", weight=ft.FontWeight.BOLD),
                 ft.Row([source_dir, ft.IconButton(ft.Icons.FOLDER, on_click=pick_src_dir)]),
                 out_img,
-                ft.ElevatedButton(self.t("partitions.repack"), bgcolor=ACCENT, color="white", on_click=do_repack),
+                ft.Button(self.t("partitions.repack"), bgcolor=ACCENT, color="white", on_click=do_repack),
             ], spacing=10)),
         ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
 
@@ -387,13 +387,13 @@ class IkarioApp:
         unpack_dir = ft.TextField(label="Pasta de unpack", expand=True, value=str((self.current_project.work_dir / "boot_unpacked") if self.current_project else ""))
         out_img = ft.TextField(label="Imagem de saída (repack)", expand=True, value=str((self.current_project.output_dir / "new-boot.img") if self.current_project else ""))
 
-        def pick_boot(_):
+        async def pick_boot(_):
             def on_pick(e: ft.FilePickerResultEvent):
                 if e.files:
                     boot_img.value = e.files[0].path
                     self.page.update()
             self.file_picker.on_result = on_pick
-            self.file_picker.pick_files(allow_multiple=False)
+            await self.file_picker.pick_files(allow_multiple=False)
 
         def do_unpack(_):
             if not boot_img.value or not unpack_dir.value:
@@ -426,8 +426,8 @@ class IkarioApp:
                 unpack_dir,
                 out_img,
                 ft.Row([
-                    ft.ElevatedButton(self.t("boot.unpack"), bgcolor=ACCENT, color="white", on_click=do_unpack),
-                    ft.ElevatedButton(self.t("boot.repack"), on_click=do_repack),
+                    ft.Button(self.t("boot.unpack"), bgcolor=ACCENT, color="white", on_click=do_unpack),
+                    ft.Button(self.t("boot.repack"), on_click=do_repack),
                     ft.OutlinedButton(self.t("boot.patch_verity"), on_click=do_patch),
                 ], spacing=10, wrap=True),
             ], spacing=10)),
@@ -463,7 +463,7 @@ class IkarioApp:
             self.run_bg(lambda: self.debloater.remove_packages(system_root.value, selected, backup_dir=backup),
                         done=lambda r, err: self.toast(f"Erro: {err}") if err else self.toast(f"Removidos: {len(r['removed'])} | Não encontrados: {len(r['not_found'])}"))
 
-        category.on_change = load_entries
+        category.on_select = load_entries
         load_entries()
 
         self.content_area.content = ft.Column([
@@ -472,7 +472,7 @@ class IkarioApp:
                 system_root,
                 ft.Row([category, ft.OutlinedButton(self.t("debloater.scan"), on_click=load_entries)], spacing=10),
                 ft.Container(bgcolor="#111111", border_radius=8, padding=10, content=pkg_list),
-                ft.ElevatedButton(self.t("debloater.remove"), bgcolor=ACCENT, color="white", on_click=remove_selected),
+                ft.Button(self.t("debloater.remove"), bgcolor=ACCENT, color="white", on_click=remove_selected),
             ], spacing=10)),
             card(ft.Text("Catálogo inicial: Google, Samsung, Xiaomi/MIUI e Facebook. Antes de remover, um backup é salvo em debloat_backup/.", color=MUTED)),
         ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
@@ -506,7 +506,7 @@ class IkarioApp:
             card(ft.Column([
                 images_field,
                 out_zip,
-                ft.Row([ft.ElevatedButton(self.t("builder.build_zip"), bgcolor=ACCENT, color="white", on_click=do_zip)], spacing=10),
+                ft.Row([ft.Button(self.t("builder.build_zip"), bgcolor=ACCENT, color="white", on_click=do_zip)], spacing=10),
                 out_tar,
                 ft.Row([ft.OutlinedButton(self.t("builder.build_tar"), on_click=do_tar)], spacing=10),
             ], spacing=10)),
@@ -543,7 +543,7 @@ class IkarioApp:
             self.toast("Idioma alterado. Reabra a página para aplicar em todos os rótulos.")
             refresh_bins()
 
-        lang.on_change = change_lang
+        lang.on_select = change_lang
         refresh_bins()
 
         manifest_hint = str(self.binaries.base_dir / "manifest.json")

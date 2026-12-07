@@ -61,6 +61,8 @@ class LogPanel:
             self.on_clear()
         self.list_view.update()
 
-    def _export(self, e):
+    async def _export(self, e):
         if self.on_export:
-            self.on_export()
+            res = self.on_export()
+            if hasattr(res, '__await__'):
+                await res
