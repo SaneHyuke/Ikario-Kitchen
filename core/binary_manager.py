@@ -11,7 +11,7 @@ from typing import Dict, List, Optional
 
 import requests
 
-from .config import BINARIES_DIR, ensure_app_dirs, get_platform_key, platform_bin_dir
+from .config import BINARIES_DIR, ROOT_DIR, ensure_app_dirs, get_platform_key, platform_bin_dir
 from .logger import get_logger
 
 log = get_logger()
@@ -92,19 +92,20 @@ class BinaryManager:
 
     def resolve(self, name: str) -> ToolStatus:
         filename = self.tool_filename(name)
-        bundled = self.bin_dir / filename
-        if bundled.exists():
-            return ToolStatus(name, bundled, True, os.access(bundled, os.X_OK), "bundled")
-        # Windows also check without .exe in some bundles
+        candidates = [
+            self.bin_dir / filename,
+            ROOT_DIR / "binaries" / self.platform_key / filename,
+        ]
         if self.platform_key == "windows":
-            alt = self.bin_dir / name
-            if alt.exists():
-                return ToolStatus(name, alt, True, os.access(alt, os.X_OK), "bundled")
+            candidates += [self.bin_dir / name, ROOT_DIR / "binaries" / self.platform_key / name]
+        for bundled in candidates:
+            if bundled.exists():
+                return ToolStatus(name, bundled, True, os.access(bundled, os.X_OK), "bundled")
         system = shutil.which(filename) or shutil.which(name)
         if system:
             p = Path(system)
             return ToolStatus(name, p, True, os.access(p, os.X_OK), "system")
-        return ToolStatus(name, bundled, False, False, "missing")
+        return ToolStatus(name, self.bin_dir / filename, False, False, "missing")
 
     def status_all(self) -> List[ToolStatus]:
         return [self.resolve(t) for t in TOOLS]

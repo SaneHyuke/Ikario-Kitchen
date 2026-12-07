@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import platform
 from pathlib import Path
 
@@ -9,11 +10,29 @@ VERSION = "0.1.0"
 
 # Root is the repository/app directory (where main.py lives)
 ROOT_DIR = Path(__file__).resolve().parent.parent
-PROJECTS_DIR = ROOT_DIR / "projects"
-BINARIES_DIR = ROOT_DIR / "binaries"
-PLUGINS_DIR = ROOT_DIR / "plugins"
-LOCALES_DIR = ROOT_DIR / "locales"
-ASSETS_DIR = ROOT_DIR / "assets"
+
+def _is_writable(path: Path) -> bool:
+    try:
+        test = path / ".ikario_write_test"
+        path.mkdir(parents=True, exist_ok=True)
+        test.write_text("ok", encoding="utf-8")
+        test.unlink(missing_ok=True)
+        return True
+    except Exception:
+        return False
+
+# When installed system-wide (/opt), use a per-user data dir for writable content.
+if _is_writable(ROOT_DIR):
+    DATA_DIR = ROOT_DIR
+else:
+    DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local" / "share"))) / "IkarioKitchen"
+
+PROJECTS_DIR = DATA_DIR / "projects"
+BINARIES_DIR = DATA_DIR / "binaries"
+PLUGINS_DIR = DATA_DIR / "plugins"
+# Read-only resources stay with the app bundle when present
+LOCALES_DIR = ROOT_DIR / "locales" if (ROOT_DIR / "locales").exists() else DATA_DIR / "locales"
+ASSETS_DIR = ROOT_DIR / "assets" if (ROOT_DIR / "assets").exists() else DATA_DIR / "assets" 
 
 SUPPORTED_IMAGE_FS = ("ext4", "erofs", "f2fs")
 PARTITIONS_COMMON = (
@@ -55,7 +74,18 @@ def platform_bin_dir() -> Path:
 
 
 def ensure_app_dirs() -> None:
-    for p in (PROJECTS_DIR, BINARIES_DIR, PLUGINS_DIR, LOCALES_DIR):
+    for p in (PROJECTS_DIR, BINARIES_DIR, PLUGINS_DIR):
         p.mkdir(parents=True, exist_ok=True)
+    # LOCALES_DIR/ASSETS_DIR may be read-only (system install)
+    for p in (LOCALES_DIR, ASSETS_DIR):
+        try:
+            p.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
     for key in ("windows", "linux_x64", "android_arm64"):
         (BINARIES_DIR / key).mkdir(parents=True, exist_ok=True)
+        # also ensure bundled bin dir structure is not required; ignore errors
+        try:
+            (ROOT_DIR / "binaries" / key).mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
