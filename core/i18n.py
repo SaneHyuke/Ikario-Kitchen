@@ -13,6 +13,12 @@ class I18n:
         self.messages: Dict[str, str] = {}
         self.load(locale)
 
+    def available_locales(self):
+        if not LOCALES_DIR.exists():
+            return ["pt_BR", "en_US"]
+        items = sorted([p.stem for p in LOCALES_DIR.glob("*.json")])
+        return items or ["pt_BR", "en_US"]
+
     def load(self, locale: str) -> None:
         self.locale = locale
         path = LOCALES_DIR / f"{locale}.json"

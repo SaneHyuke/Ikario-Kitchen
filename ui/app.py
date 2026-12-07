@@ -496,6 +496,8 @@ class IkarioApp:
         prop_key = ft.TextField(label="Chave (ex: ro.product.model)", expand=True)
         prop_value = ft.TextField(label="Valor", expand=True)
         prop_status = ft.Text("", color=MUTED)
+        prop_table = ft.DataTable(columns=[ft.DataColumn(ft.Text("Chave")), ft.DataColumn(ft.Text("Valor"))], rows=[])
+        prop_data = {"all": {}}
 
         def pick_prop(_):
             async def _pick():
@@ -513,16 +515,25 @@ class IkarioApp:
                 return
             try:
                 props = read_build_prop(prop_path.value)
-                # show a few common keys
-                common = ["ro.product.model","ro.product.brand","ro.product.device","ro.build.version.release","ro.build.display.id"]
-                lines = []
-                for k in common:
-                    if k in props:
-                        lines.append(f"{k}={props[k]}")
-                prop_status.value = f"Carregado: {len(props)} chaves. " + (" | ".join(lines[:3]) if lines else "")
-                if lines:
-                    prop_key.value = common[0]
-                    prop_value.value = props.get(common[0],"")
+                prop_data["all"] = props
+                prop_table.rows.clear()
+                common = ["ro.product.model","ro.product.brand","ro.product.device","ro.product.name","ro.build.version.release","ro.build.version.sdk","ro.build.display.id","ro.build.fingerprint"]
+                keys = [k for k in common if k in props] + [k for k in props.keys() if k not in common]
+                for k in keys[:120]:
+                    def make_select(key=k, val=props.get(k,"")):
+                        def _sel(e):
+                            prop_key.value = key
+                            prop_value.value = prop_data["all"].get(key, val)
+                            self.page.update()
+                        return _sel
+                    prop_table.rows.append(ft.DataRow(cells=[
+                        ft.DataCell(ft.TextButton(k, on_click=make_select(), style=ft.ButtonStyle(padding=0))),
+                        ft.DataCell(ft.Text(props.get(k,""), size=11, selectable=True)),
+                    ]))
+                prop_status.value = f"Carregado: {len(props)} chaves (mostrando até 120). Clique numa linha para editar."
+                if keys:
+                    prop_key.value = keys[0]
+                    prop_value.value = props.get(keys[0], "")
                 self.page.update()
             except Exception as ex:
                 self.toast(f"Erro: {ex}")
@@ -532,10 +543,13 @@ class IkarioApp:
                 self.toast("Informe caminho e chave.")
                 return
             try:
-                write_build_prop(prop_path.value, {prop_key.value.strip(): prop_value.value})
-                prop_status.value = f"Salvo: {prop_key.value.strip()}={prop_value.value} (backup .bak)"
+                key = prop_key.value.strip()
+                value = prop_value.value
+                write_build_prop(prop_path.value, {key: value})
+                prop_data["all"][key] = value
+                prop_status.value = f"Salvo: {key}={value} (backup .bak)"
                 self.toast("build.prop atualizado.")
-                self.page.update()
+                load_prop(None)
             except Exception as ex:
                 self.toast(f"Erro: {ex}")
 
@@ -550,6 +564,7 @@ class IkarioApp:
             card(ft.Column([
                 ft.Text("Editor de build.prop", weight=ft.FontWeight.BOLD),
                 ft.Row([prop_path, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=pick_prop)]),
+                ft.Container(content=ft.Column([prop_table], scroll=ft.ScrollMode.AUTO), height=260),
                 prop_key,
                 prop_value,
                 ft.Row([ft.Button("Carregar", on_click=load_prop), ft.Button("Salvar", bgcolor=ACCENT, color="white", on_click=save_prop)], spacing=10),
@@ -845,8 +860,9 @@ class IkarioApp:
         ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
     # ---------------- Settings ----------------
     def show_settings(self):
-        lang = ft.Dropdown(label=self.t("settings.language"), width=220, value=self.i18n.locale,
-                           options=[ft.dropdown.Option("pt_BR"), ft.dropdown.Option("en_US"), ft.dropdown.Option("es_ES")])
+        locale_options = self.i18n.available_locales()
+        lang = ft.Dropdown(label=self.t("settings.language"), width=260, value=self.i18n.locale if self.i18n.locale in locale_options else (locale_options[0] if locale_options else "pt_BR"),
+                           options=[ft.dropdown.Option(x) for x in locale_options])
         info = ft.Text(f"Plataforma detectada: {get_platform_key()}", color=MUTED)
         table = ft.DataTable(columns=[
             ft.DataColumn(ft.Text("Ferramenta")),
@@ -910,10 +926,26 @@ class IkarioApp:
         def refresh_plugins(_=None):
             plugins_list.controls.clear()
             for meta in pm_plugins.discover():
+                def make_toggle(m=meta):
+                    def _toggle(e):
+                        import json
+                        meta_path = Path(m.path) / "plugin.json"
+                        data = {}
+                        if meta_path.exists():
+                            try:
+                                data = json.loads(meta_path.read_text(encoding="utf-8"))
+                            except Exception:
+                                data = {}
+                        data["name"] = m.name
+                        data["enabled"] = not bool(data.get("enabled", m.enabled))
+                        meta_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+                        refresh_plugins()
+                    return _toggle
                 status = "habilitado" if meta.enabled else "desabilitado"
                 plugins_list.controls.append(ft.Container(bgcolor=CARD_ALT, border_radius=8, padding=10, content=ft.Row([
                     ft.Column([ft.Text(meta.name, weight=ft.FontWeight.BOLD), ft.Text(f"v{meta.version} - {meta.description or 'Sem descrição'}", size=11, color=MUTED), ft.Text(f"Hooks: {', '.join(meta.hooks) or '-'}", size=11, color=MUTED)], spacing=2, expand=True),
                     ft.Text(status, color="#6EE7A8" if meta.enabled else MUTED),
+                    ft.OutlinedButton("Ativar/Desativar", on_click=make_toggle()),
                 ])))
             if not plugins_list.controls:
                 plugins_list.controls.append(ft.Text("Nenhum plugin em plugins/. Adicione uma pasta com plugin.json + plugin.py.", color=MUTED))
