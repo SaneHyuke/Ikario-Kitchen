@@ -43,6 +43,10 @@ class Project:
         return self.dir / "output"
 
     @property
+    def backup_dir(self) -> Path:
+        return self.dir / "backup"
+
+    @property
     def meta_file(self) -> Path:
         return self.dir / "project.json"
 
@@ -78,6 +82,7 @@ class ProjectManager:
         (pdir / "input").mkdir(parents=True, exist_ok=True)
         (pdir / "work").mkdir(parents=True, exist_ok=True)
         (pdir / "output").mkdir(parents=True, exist_ok=True)
+        (pdir / "backup").mkdir(parents=True, exist_ok=True)
         now = _utc_now()
         project = Project(
             name=safe,

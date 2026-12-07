@@ -9,6 +9,7 @@ import flet as ft
 from core.config import APP_NAME, VERSION, ensure_app_dirs
 from ui.components.header import build_header
 from ui.components.log_console import LogConsole
+from ui.components.project_inspector import ProjectInspector
 from ui.components.sidebar import Sidebar
 from ui.state import AppState
 from ui.theme import ACCENT, BORDER, BG, MUTED
@@ -33,6 +34,9 @@ class IkarioApp:
         self.state = AppState(page=page)
         self.log_console: LogConsole | None = None
         self.sidebar: Sidebar | None = None
+        self.inspector: ProjectInspector | None = None
+        self.inspector_visible: bool | None = None
+        self.inspector_collapsed: bool = False
         self.views: Dict[str, object] = {}
 
         self.page.title = f"{APP_NAME} v{VERSION}"
@@ -64,6 +68,12 @@ class IkarioApp:
         self.state.rebuild_view = self._rebuild_content
         self.state.change_locale = self.change_locale
         self.state.navigate = self.show_view
+        self.state.project_changed = self._projects_changed
+
+        try:
+            self.page.on_resize = self._on_resize
+        except Exception:
+            pass
 
         self.state.refresh_projects()
         self._build_shell()
@@ -72,6 +82,8 @@ class IkarioApp:
     def _build_shell(self) -> None:
         if self.log_console is not None:
             self.log_console.dispose()
+        if self.inspector is not None:
+            self.inspector_collapsed = self.inspector.collapsed
 
         self.content_area = ft.Container(expand=True, padding=ft.Padding.all(16))
         self.status_text = ft.Text(self.state.status_text, size=12, color=MUTED)
@@ -86,7 +98,21 @@ class IkarioApp:
         )
         self.state.sidebar = self.sidebar
 
-        header = build_header(self.state, on_language_change=self.change_locale)
+        self.inspector = ProjectInspector(self.state)
+        if self.inspector_visible is None:
+            try:
+                self.inspector_visible = (self.page.width or 1100) >= 1100
+            except Exception:
+                self.inspector_visible = True
+        self.inspector.container.visible = self.inspector_visible
+        if self.inspector_collapsed and not self.inspector.collapsed:
+            self.inspector.toggle()
+
+        header = build_header(
+            self.state,
+            on_language_change=self.change_locale,
+            on_toggle_inspector=self._toggle_inspector,
+        )
         self.log_console = LogConsole(self.state)
 
         self.views = {
@@ -101,11 +127,14 @@ class IkarioApp:
             "settings": SettingsView(self.state),
         }
 
+        self.inspector_divider = ft.VerticalDivider(width=1, color=BORDER, visible=self.inspector_visible)
         body = ft.Row(
             [
                 self.sidebar,
                 ft.VerticalDivider(width=1, color=BORDER),
                 self.content_area,
+                self.inspector_divider,
+                self.inspector.container,
             ],
             expand=True,
             spacing=0,
@@ -151,10 +180,59 @@ class IkarioApp:
             self.sidebar.select(key)
         self._rebuild_content()
 
-    def _project_changed(self, _name: str) -> None:
+    # ---------------- projetos / inspector ----------------
+    def _projects_changed(self) -> None:
+        """Um único ponto de sincronização de projeto para todos os controles."""
+        state = self.state
+        state.refresh_projects()
+
+        selector = state.header_project_selector
+        if selector is not None:
+            names = [p.name for p in state.projects]
+            selector.options = [ft.dropdown.Option(name) for name in names]
+            current = state.current_project.name if state.current_project else None
+            selector.value = current if current in names else (names[0] if names else None)
+            try:
+                selector.update()
+            except Exception:
+                pass
+
         if self.sidebar is not None:
             self.sidebar.refresh_projects()
+        if state.inspector is not None:
+            state.inspector.refresh()
         self._rebuild_content()
+        state.safe_update()
+
+    def _project_changed(self, name: str) -> None:
+        # A sidebar já trocou o projeto; propaga para header/inspector/views.
+        self.state.select_project(name)
+
+    def _toggle_inspector(self) -> None:
+        """Mostra/oculta a coluna do inspector (útil em telas estreitas)."""
+        self.inspector_visible = not bool(self.inspector_visible)
+        if self.inspector is not None:
+            self.inspector.container.visible = self.inspector_visible
+        divider = getattr(self, "inspector_divider", None)
+        if divider is not None:
+            divider.visible = self.inspector_visible
+        self.state.safe_update()
+
+    def _on_resize(self, e) -> None:
+        """Em telas estreitas o inspector sai do shell e vira drawer via header."""
+        width = getattr(e, "width", None) or getattr(self.page, "width", None)
+        if not width:
+            return
+        should_show = width >= 1100
+        if self.inspector_visible == should_show:
+            return
+        self.inspector_visible = should_show
+        if self.inspector is not None:
+            self.inspector.container.visible = should_show
+        divider = getattr(self, "inspector_divider", None)
+        if divider is not None:
+            divider.visible = should_show
+        self.state.safe_update()
 
     def _on_nav(self, e) -> None:
         index = e.control.selected_index

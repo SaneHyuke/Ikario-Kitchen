@@ -61,6 +61,19 @@ class AppState:
         self.rebuild_view: Callable[[], None] = lambda: None
         self.change_locale: Callable[[str], None] = lambda _: None
         self.navigate: Callable[[str], None] = lambda _key: None
+        self.project_changed: Callable[[], None] = lambda: None
+
+        # Referências dos controles que mostram a lista de projetos (header/inspector).
+        self.header_project_selector: Optional[ft.Dropdown] = None
+        self.inspector: Optional[object] = None
+
+        # Opções do painel "Extract ROM" (compartilhadas com outras views).
+        self.extract_options: Dict[str, bool] = {
+            "keep_super": False,
+            "keep_samsung_tar": False,
+            "verify_md5": True,
+            "unpack_only": False,
+        }
 
         self._log_listeners: List[LogListener] = []
         self.logger = setup_logger(listener=self._on_log)
@@ -169,6 +182,32 @@ class AppState:
             self.toast(str(exc))
             self.log_line(str(exc), logging.ERROR)
             return None
+
+    # ---------------- ações de projeto compartilhadas pela UI ----------------
+    def create_project(self, name: str, source_file: Optional[str] = None) -> Project:
+        """Cria, seleciona e propaga o novo projeto para todos os controles."""
+        project = self.project_manager.create_project(name, source_file)
+        self.current_project = project
+        self.refresh_projects()
+        # `self.log` é o logger do core (também ligado ao console da UI).
+        self.log.info(f"[OK] Projeto {project.name} criado")
+        self.project_changed()
+        return project
+
+    def delete_project(self, name: str) -> None:
+        """Exclui um projeto e sincroniza header, sidebar, inspector e views."""
+        self.project_manager.delete_project(name)
+        if self.current_project and self.current_project.name == name:
+            self.current_project = None
+        self.refresh_projects()
+        self.log.info(f"[OK] Projeto {name} excluído")
+        self.project_changed()
+
+    def select_project(self, name: str) -> Optional[Project]:
+        """Seleciona o projeto ativo e propaga a mudança para a interface."""
+        project = self.load_project(name)
+        self.project_changed()
+        return project
 
     def project_path(self, *parts: str) -> str:
         """Monta um caminho dentro do projeto atual (ou string vazia)."""
