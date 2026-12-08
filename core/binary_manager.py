@@ -58,13 +58,13 @@ NAME_OVERRIDES: Dict[str, Dict[str, str]] = {
     },
     "linux_x64": {
         "apksigner": "apksigner.jar",
-        "signapk": "signapk.jar",
+        "signapk": "signapk",
         "baksmali": "baksmali.jar",
         "smali": "smali.jar",
     },
     "android_arm64": {
         "apksigner": "apksigner.jar",
-        "signapk": "signapk.jar",
+        "signapk": "signapk",
         "baksmali": "baksmali.jar",
         "smali": "smali.jar",
     },

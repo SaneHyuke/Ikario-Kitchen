@@ -103,10 +103,13 @@ class PatchingManager:
             run_cmd(cmd)
             return {"tool": "apksigner", "output": str(out)}
 
-        # Fallback: signapk.jar
+        # Fallback: signapk (jar clássico ou shim executável)
         signapk = self.binaries.resolve("signapk")
-        if signapk.exists:
-            cmd = [self._java(), "-jar", signapk.path, pem, pk8, inp, out]
+        if signapk.exists and signapk.path:
+            if str(signapk.path).endswith(".jar"):
+                cmd = [self._java(), "-jar", signapk.path, pem, pk8, inp, out]
+            else:
+                cmd = [signapk.path, pem, pk8, inp, out]
             run_cmd(cmd)
             return {"tool": "signapk", "output": str(out)}
 

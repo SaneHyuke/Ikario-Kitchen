@@ -2,6 +2,7 @@
 """Baixa/instala os binários da plataforma atual a partir de binaries/manifest.json."""
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -24,6 +25,15 @@ def main() -> int:
     installed = manager.install_from_manifest(manifest)
     for path in installed:
         print(f"installed: {path}")
+
+    # Ferramentas vendorizadas (cross-platform) que não vêm de URL.
+    shim = Path(__file__).resolve().parent / "shims" / "signapk"
+    signapk_dest = manager.bin_dir / "signapk"
+    if shim.exists() and not signapk_dest.exists() and get_platform_key() != "windows":
+        shutil.copy2(shim, signapk_dest)
+        manager.ensure_executable(signapk_dest)
+        installed.append(signapk_dest)
+        print(f"installed: {signapk_dest}")
 
     print("\nStatus:")
     ok = 0

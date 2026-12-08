@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# signapk-compatible wrapper (JAR/v1 signing) built on apksigner.
+# Usage: signapk publickey.x509[.pem] privatekey.pk8 input.jar output.jar
+set -euo pipefail
+
+if [ "$#" -lt 4 ]; then
+  echo "Usage: signapk [-w] publickey.x509[.pem] privatekey.pk8 input.jar output.jar" >&2
+  exit 2
+fi
+
+# Accept the optional -w flag used by AOSP signapk.
+if [ "$1" = "-w" ]; then
+  shift
+fi
+
+CERT="$1"
+KEY="$2"
+IN="$3"
+OUT="$4"
+DIR="$(cd "$(dirname "$0")" && pwd)"
+
+exec java -jar "$DIR/apksigner.jar" sign \
+  --key "$KEY" \
+  --cert "$CERT" \
+  --min-sdk-version 21 \
+  --v1-signing-enabled true \
+  --v2-signing-enabled false \
+  --v3-signing-enabled false \
+  --out "$OUT" \
+  "$IN"
