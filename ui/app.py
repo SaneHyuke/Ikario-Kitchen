@@ -203,7 +203,6 @@ class IkarioApp:
 
         root = ft.Column(
             [self.header, body, self.log_console.container, footer],
-            expand=True,
             spacing=0,
         )
         try:

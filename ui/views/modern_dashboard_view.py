@@ -27,6 +27,7 @@ from ui.theme import (
     SURFACE as M3_SURFACE,
     SURFACE_CONTAINER_HIGH as M3_CARD,
     SURFACE_CONTAINER_LOW,
+    MUTED,
     TEXT as M3_TEXT,
     WARNING as M3_WARNING,
     m3_button_style,
@@ -51,7 +52,7 @@ class AppTheme:
     WARNING = M3_WARNING
     ERROR = M3_ERROR
     TEXT = M3_TEXT
-    TEXT_SECONDARY = "#A8A2B5"
+    TEXT_SECONDARY = MUTED
     FONT = M3_FONT
     MONO = M3_MONO
     RADIUS_CARD = M3_RADIUS_CARD
@@ -79,7 +80,7 @@ def _level(line: str) -> str:
 
 
 class StatCard(ft.Container):
-    def __init__(self, title: str, value: str, icon, color: str, width: int = 190):
+    def __init__(self, title: str, value: str, icon, color: str, width: int | None = None):
         self._title = title
         self._value = value
         super().__init__(
@@ -98,12 +99,16 @@ class StatCard(ft.Container):
                         size=27,
                         weight=ft.FontWeight.BOLD,
                         font_family=AppTheme.FONT,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                     ft.Text(
                         title.upper(),
                         color=AppTheme.TEXT_SECONDARY,
                         size=11,
                         font_family=AppTheme.FONT,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                 ],
                 spacing=10,
@@ -307,6 +312,7 @@ class ModernDashboardView(BaseView):
             color=AppTheme.PRIMARY,
             bgcolor=AppTheme.CARD,
             border_radius=AppTheme.RADIUS_PILL,
+            expand=True,
         )
 
     # ---------------- dados ----------------
@@ -510,6 +516,13 @@ class ModernDashboardView(BaseView):
         self.stat_firmware = StatCard(self.state.t("modern.firmware"), "—", ft.Icons.STORAGE, AppTheme.PRIMARY)
         self.stat_partitions = StatCard(self.state.t("modern.partitions"), "0", ft.Icons.LAYERS, AppTheme.WARNING)
         self.stat_free = StatCard(self.state.t("modern.free"), "—", ft.Icons.FOLDER_OPEN, AppTheme.TEXT)
+        for _card, _col in (
+            (self.stat_status, {"xs": 12, "sm": 6, "md": 3}),
+            (self.stat_firmware, {"xs": 12, "sm": 6, "md": 3}),
+            (self.stat_partitions, {"xs": 12, "sm": 6, "md": 3}),
+            (self.stat_free, {"xs": 12, "sm": 6, "md": 3}),
+        ):
+            _card.col = _col
         self._refresh_stats()
         self._refresh_partitions()
 
@@ -521,7 +534,6 @@ class ModernDashboardView(BaseView):
                     icon=ft.Icons.SPACE_DASHBOARD,
                     color=AppTheme.PRIMARY,
                     size=32,
-                    expand=True,
                 ),
                 status_badge(self.state.i18n.locale.upper(), AppTheme.PRIMARY),
                 ft.Row(
@@ -549,10 +561,15 @@ class ModernDashboardView(BaseView):
         return ft.Column(
             [
                 header,
-                ft.Row(
-                    [self.stat_status, self.stat_firmware, self.stat_partitions, self.stat_free],
-                    spacing=16,
-                    wrap=True,
+                ft.ResponsiveRow(
+                    [
+                        self.stat_status,
+                        self.stat_firmware,
+                        self.stat_partitions,
+                        self.stat_free,
+                    ],
+                    spacing=12,
+                    run_spacing=12,
                 ),
                 section_header(
                     self.state.t("modern.firmware_partitions"),

@@ -445,5 +445,12 @@
   "build.mode_boot": "Boot",
   "build.boot_section": "Compilar imágenes Boot",
   "build.boot_hint": "Desempaquete, edite fstab o aplique parche en BootLab.",
-  "build.open_bootlab": "Abrir BootLab"
+  "build.open_bootlab": "Abrir BootLab",
+  "nav.tab_project": "Proyecto",
+  "nav.tab_files": "Archivos",
+  "nav.tab_build": "Compilar",
+  "nav.tab_bootlab": "BootLab",
+  "nav.tab_afp": "AFP",
+  "nav.tab_scripts": "Scripts",
+  "nav.tab_settings": "Ajustes"
 }

@@ -445,5 +445,12 @@
   "build.mode_boot": "Boot",
   "build.boot_section": "Construir imagens Boot",
   "build.boot_hint": "Desempacote, edite o fstab ou aplique patch de verificação no BootLab e volte aqui para empacotar.",
-  "build.open_bootlab": "Abrir BootLab"
+  "build.open_bootlab": "Abrir BootLab",
+  "nav.tab_project": "Projeto",
+  "nav.tab_files": "Arquivos",
+  "nav.tab_build": "Construir",
+  "nav.tab_bootlab": "BootLab",
+  "nav.tab_afp": "AFP",
+  "nav.tab_scripts": "Scripts",
+  "nav.tab_settings": "Config"
 }

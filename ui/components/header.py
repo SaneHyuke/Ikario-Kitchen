@@ -25,6 +25,7 @@ from ui.theme import (
     RADIUS_PILL,
     SECONDARY,
     SUCCESS,
+    SURFACE_CONTAINER,
     SURFACE_CONTAINER_HIGH,
     TEXT,
     TERTIARY,
@@ -49,13 +50,13 @@ GROUP_VIEWS: Dict[str, Tuple[str, ...]] = {
 GROUP_DEFAULT: Dict[str, str] = {key: views[0] for key, views in GROUP_VIEWS.items()}
 
 TABS: Tuple[Tuple[str, str, object], ...] = (
-    ("dashboard", "nav.project", ft.Icons.SPACE_DASHBOARD_ROUNDED),
-    ("files", "nav.files", ft.Icons.FOLDER_OPEN),
-    ("build", "nav.build", ft.Icons.BUILD),
-    ("bootlab", "nav.bootlab", ft.Icons.MEMORY),
-    ("afp", "nav.afp", ft.Icons.SECURITY),
-    ("scripts", "nav.scripts", ft.Icons.CODE),
-    ("settings", "nav.settings", ft.Icons.SETTINGS_OUTLINED),
+    ("dashboard", "nav.tab_project", ft.Icons.SPACE_DASHBOARD_ROUNDED),
+    ("files", "nav.tab_files", ft.Icons.FOLDER_OPEN),
+    ("build", "nav.tab_build", ft.Icons.BUILD),
+    ("bootlab", "nav.tab_bootlab", ft.Icons.MEMORY),
+    ("afp", "nav.tab_afp", ft.Icons.SECURITY),
+    ("scripts", "nav.tab_scripts", ft.Icons.CODE),
+    ("settings", "nav.tab_settings", ft.Icons.SETTINGS_OUTLINED),
 )
 
 
@@ -220,34 +221,31 @@ class HeaderBar(ft.Container):
 
         locales = state.i18n.available_locales()
         current_locale = state.i18n.locale if state.i18n.locale in locales else (locales[0] if locales else "pt_BR")
-        self.language = ft.Dropdown(
-            label=self.t("header.language"),
-            value=current_locale,
-            options=[ft.dropdown.Option(code) for code in locales],
-            width=104,
-            dense=True,
-            text_size=12,
-            color=TEXT,
-            filled=True,
-            fill_color=CARD_ALT,
-            border_color=BORDER,
-            focused_border_color=PRIMARY,
-            on_select=lambda e: on_language_change(e.control.value) if on_language_change and e.control.value else None,
+        # Compact language selector (icon + menu) to keep the header small on
+        # narrow screens; the full dropdown also lives in Settings.
+        self.language = ft.PopupMenuButton(
+            icon=ft.Icons.TRANSLATE,
+            icon_color=MUTED,
+            tooltip=f"{self.t('header.language')}: {current_locale}",
+            items=[
+                ft.PopupMenuItem(
+                    content=ft.Text(code, size=12),
+                    on_click=lambda _e, code=code: on_language_change(code) if on_language_change else None,
+                )
+                for code in locales
+            ],
         )
 
-        self.slot = ft.Dropdown(
-            label=self.t("header.slot"),
-            value=getattr(state, "slot", "auto") or "auto",
-            options=[ft.dropdown.Option(x) for x in ("auto", "a", "b", "a_only")],
-            width=104,
-            dense=True,
-            text_size=12,
-            color=TEXT,
-            filled=True,
-            fill_color=CARD_ALT,
-            border_color=BORDER,
-            focused_border_color=PRIMARY,
-            on_select=lambda e: setattr(state, "slot", e.control.value or "auto"),
+        # Slot is selected in Build; the header only shows the current value.
+        self.slot = ft.Container(
+            content=ft.Text(
+                f"{self.t('header.slot')}: {getattr(state, 'slot', 'auto') or 'auto'}",
+                size=10,
+                color=MUTED,
+            ),
+            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+            border_radius=RADIUS_PILL,
+            bgcolor=SURFACE_CONTAINER,
         )
 
         # Badge de logs como chip tonal M3.
@@ -340,7 +338,7 @@ class HeaderBar(ft.Container):
             bgcolor=SURFACE_CONTAINER_HIGH,
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
             border_radius=ft.BorderRadius.only(bottom_left=28, bottom_right=28),
-            padding=ft.Padding.symmetric(horizontal=18, vertical=10),
+            padding=ft.Padding.symmetric(horizontal=14, vertical=8),
             content=ft.Column(
                 [
                     ft.Row(

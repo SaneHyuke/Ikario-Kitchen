@@ -18,37 +18,37 @@ import flet as ft
 # ---------------------------------------------------------------------------
 # Paleta Material 3 Expressive / Material You (dark)
 # ---------------------------------------------------------------------------
-BG = "#0E0E13"                       # fundo principal
-SURFACE = "#17171F"                  # surface
-SURFACE_CONTAINER_LOW = "#1B1B24"    # surface container low
-SURFACE_CONTAINER = "#1E1E28"        # surface container
-SURFACE_CONTAINER_HIGH = "#22222C"   # surface container high
+BG = "#0F1512"                       # fundo principal (surface)
+SURFACE = "#0F1512"                  # surface
+SURFACE_CONTAINER_LOW = "#171D19"    # surface container low
+SURFACE_CONTAINER = "#1B211D"        # surface container
+SURFACE_CONTAINER_HIGH = "#262B27"   # surface container high
 CARD = SURFACE_CONTAINER_HIGH        # compatibilidade (helpers antigos)
-CARD_ALT = SURFACE_CONTAINER_HIGH    # superfície secundária
-BORDER = "#33333F"                   # borda tonal sutil
+CARD_ALT = "#303632"                 # surface container highest
+BORDER = "#3F4945"                   # outline variant
 
-PRIMARY = "#D0BCFF"                  # lilás expressivo
-PRIMARY_CONTAINER = "#4F378B"
-PRIMARY_DIM = "#33265C"              # variação discreta para fundos
-ON_PRIMARY = "#211A36"
-SECONDARY = "#CCC2DC"
-SECONDARY_CONTAINER = "#4A4458"
-TERTIARY = "#EFB8C8"                 # rosa
-TERTIARY_CONTAINER = "#522D3A"
-SUCCESS = "#A8F0C6"
-SUCCESS_CONTAINER = "#1F3D2C"
+PRIMARY = "#52DFB0"                  # verde-menta expressivo (MIO Kitchen)
+PRIMARY_CONTAINER = "#00513A"
+PRIMARY_DIM = "#003826"              # variação discreta para fundos
+ON_PRIMARY = "#003826"
+SECONDARY = "#B1CCBF"
+SECONDARY_CONTAINER = "#334C42"
+TERTIARY = "#86CFFA"                 # azul-céu
+TERTIARY_CONTAINER = "#004C6B"
+SUCCESS = "#8CF8C9"
+SUCCESS_CONTAINER = "#00513A"
 WARNING = "#FFD8A8"
 WARNING_CONTAINER = "#493618"
 ERROR = "#FFB4AB"
-ERROR_CONTAINER = "#4E2420"
-ON_ERROR = "#410E0B"
+ERROR_CONTAINER = "#93000A"
+ON_ERROR = "#690005"
 
-TEXT = "#E6E1E5"                     # on-surface
+TEXT = "#DFE4DF"                     # on-surface
 ON_SURFACE = TEXT
-MUTED = "#A8A2B5"                    # on-surface-variant
+MUTED = "#BFC9C3"                    # on-surface-variant
 
 TABLE_HEADER = SURFACE_CONTAINER
-CONSOLE = "#14141C"                  # surface do console / gaveta de logs
+CONSOLE = "#0A0F0C"                  # surface do console / gaveta de logs
 LOG_BG = CONSOLE
 TRANSPARENT = "#00000000"
 
@@ -61,10 +61,10 @@ HEADER_BG = SURFACE
 FOOTER_BG = CONSOLE
 
 # Formas e tipografia expressivas.
-RADIUS_CARD = 28
-RADIUS_SMALL = 20
+RADIUS_CARD = 24
+RADIUS_SMALL = 16
 RADIUS_PILL = 999
-FONT = "Inter, Segoe UI, Roboto, sans-serif"
+FONT = "Google Sans Flex, Google Sans, Roboto, Noto Sans, Segoe UI, sans-serif"
 MONO = "Consolas, 'Roboto Mono', monospace"
 
 # Paleta do "dashboard v2" (aliases M3 para não quebrar imports antigos).
@@ -281,7 +281,7 @@ def glow_card(
         children.append(ft.Row([glow_dot(glow, dot_size)], tight=True))
     children.append(content)
     return ft.Container(
-        content=ft.Column(children, spacing=10, expand=True, tight=True),
+        content=ft.Column(children, spacing=10, tight=True),
         animate_scale=180,
         **options,
     )

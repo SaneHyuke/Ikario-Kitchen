@@ -445,5 +445,12 @@
   "build.mode_boot": "Boot",
   "build.boot_section": "Build Boot images",
   "build.boot_hint": "Unpack, edit fstab or patch verification in BootLab, then repack there.",
-  "build.open_bootlab": "Open BootLab"
+  "build.open_bootlab": "Open BootLab",
+  "nav.tab_project": "Project",
+  "nav.tab_files": "Files",
+  "nav.tab_build": "Build",
+  "nav.tab_bootlab": "BootLab",
+  "nav.tab_afp": "AFP",
+  "nav.tab_scripts": "Scripts",
+  "nav.tab_settings": "Settings"
 }
