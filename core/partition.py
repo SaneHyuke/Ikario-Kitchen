@@ -22,10 +22,11 @@ class PartitionManager:
         p = Path(image)
         with open(p, "rb") as f:
             head = f.read(1024 * 1024)
-        # EROFS magic at offset 1024: 0xe2e1f5e0 (little endian)
+        # EROFS magic 0xE2E1F5E0 at offset 1024. Some images store it
+        # big-endian (e2 e1 f5 e0) instead of little-endian (e0 f5 e1 e2).
         if len(head) > 1024 + 4:
             magic = head[1024:1028]
-            if magic == b"\xe0\xf5\xe1\xe2":
+            if magic in (b"\xe0\xf5\xe1\xe2", b"\xe2\xe1\xf5\xe0"):
                 return "erofs"
         # EXT4 superblock magic 0xEF53 at offset 1080
         if len(head) > 1082:
@@ -59,11 +60,18 @@ class PartitionManager:
 
         if fs_type == "erofs":
             tool = self.binaries.resolve("extract.erofs")
-            if not tool.exists:
-                raise RuntimeError("extract.erofs not found. Add it in Settings > Binaries.")
-            # extract.erofs -x -i <img> -o <out>
-            run_cmd([tool.path, "-x", "-i", img, "-o", out])
-            return {"fs": "erofs", "image": str(img), "output": str(out)}
+            if tool.exists and tool.path:
+                # extract.erofs -x -i <img> -o <out>
+                run_cmd([tool.path, "-x", "-i", img, "-o", out])
+                return {"fs": "erofs", "image": str(img), "output": str(out), "method": "extract.erofs"}
+            # Fallback: fsck.erofs can extract with --extract=<dir> on many distros
+            fsck = shutil.which("fsck.erofs")
+            if fsck:
+                run_cmd([fsck, f"--extract={out}", "--overwrite", img])
+                return {"fs": "erofs", "image": str(img), "output": str(out), "method": "fsck.erofs"}
+            raise RuntimeError(
+                "extract.erofs not found and fsck.erofs is unavailable. Add extract.erofs in Settings > Binaries."
+            )
 
         if fs_type in ("ext4", "f2fs"):
             # Preferred: 7z can extract many ext images; fallback to debugfs/fuse tools if present.
