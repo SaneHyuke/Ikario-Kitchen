@@ -11,13 +11,22 @@ from typing import Dict
 
 import flet as ft
 
-from core.config import APP_NAME, VERSION, ensure_app_dirs
+from core.config import APP_NAME, VERSION, ensure_app_dirs, get_platform_key
 from ui.components.header import build_header, normalize_view
 from ui.components.log_console import LogConsole
 from ui.components.project_inspector import ProjectInspector
 from ui.components.sidebar import Sidebar  # mantido para compatibilidade de imports
 from ui.state import AppState
-from ui.theme import ACCENT, BG, BORDER, CONSOLE, MUTED
+from ui.theme import (
+    BG,
+    BORDER,
+    ERROR,
+    MUTED,
+    PRIMARY,
+    RADIUS_CARD,
+    SURFACE,
+    SURFACE_CONTAINER_HIGH,
+)
 from ui.views import (
     BootView,
     BuildView,
@@ -54,14 +63,24 @@ class IkarioApp:
         self.page.bgcolor = BG
         self.page.padding = 0
         try:
-            self.page.window.min_width = 1024
-            self.page.window.min_height = 680
+            self.page.theme = ft.Theme(
+                color_scheme_seed=PRIMARY,
+                use_material3=True,
+                font_family="Roboto",
+            )
         except Exception:
+            pass
+        # No mobile (Android) não há janela redimensionável: ignorar limites.
+        if get_platform_key() != "android_arm64":
             try:
-                self.page.window_min_width = 1024
-                self.page.window_min_height = 680
+                self.page.window.min_width = 1024
+                self.page.window.min_height = 680
             except Exception:
-                pass
+                try:
+                    self.page.window_min_width = 1024
+                    self.page.window_min_height = 680
+                except Exception:
+                    pass
 
         # FilePicker são Services registrados em page.services (nunca overlay).
         self.pickers: Dict[str, ft.FilePicker] = {
@@ -99,9 +118,21 @@ class IkarioApp:
         if self.inspector is not None:
             self.inspector_collapsed = self.inspector.collapsed
 
-        self.content_area = ft.Container(expand=True, padding=ft.Padding.all(12), bgcolor=BG)
-        self.status_text = ft.Text(self.state.status_text, size=11, color=MUTED)
-        self.progress_bar = ft.ProgressBar(width=140, value=self.state.progress, color=ACCENT, bgcolor=BORDER)
+        self.content_area = ft.Container(
+            expand=True,
+            padding=ft.Padding.all(16),
+            bgcolor=BG,
+            animate_opacity=150,
+        )
+        self.status_text = ft.Text(self.state.status_text, size=12, color=MUTED)
+        self.progress_bar = ft.ProgressBar(
+            width=160,
+            value=self.state.progress,
+            color=PRIMARY,
+            bgcolor=SURFACE_CONTAINER_HIGH,
+            bar_height=6,
+            border_radius=999,
+        )
         self.state.status_control = self.status_text
         self.state.progress_control = self.progress_bar
 
@@ -153,13 +184,14 @@ class IkarioApp:
             spacing=0,
         )
         footer = ft.Container(
-            bgcolor=CONSOLE,
+            bgcolor=SURFACE,
             border=ft.Border(top=ft.BorderSide(1, BORDER)),
-            padding=ft.Padding.symmetric(horizontal=16, vertical=4),
+            border_radius=ft.BorderRadius.only(top_left=RADIUS_CARD, top_right=RADIUS_CARD),
+            padding=ft.Padding.symmetric(horizontal=18, vertical=8),
             content=ft.Row(
                 [self.status_text, self.progress_bar],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                spacing=10,
+                spacing=12,
             ),
         )
 
@@ -186,7 +218,7 @@ class IkarioApp:
             view.on_show()
         except Exception as exc:
             self.state.log_line(f"Falha ao construir view {key}: {exc}", logging.ERROR)
-            self.content_area.content = ft.Text(str(exc), color=BORDER)
+            self.content_area.content = ft.Text(str(exc), color=ERROR, size=13)
         self.state.safe_update()
 
     # ---------------- navegação ----------------

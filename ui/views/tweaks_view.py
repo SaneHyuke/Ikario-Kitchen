@@ -6,7 +6,22 @@ from pathlib import Path
 import flet as ft
 
 from core.props import read_build_prop, write_build_prop
-from ui.theme import ACCENT, MUTED, SUCCESS, card, divider, input_field, outlined_button, page_title, primary_button, scroll_column, section_title
+from ui.theme import (
+    ACCENT,
+    BORDER,
+    MUTED,
+    SUCCESS,
+    SURFACE_CONTAINER_LOW,
+    card,
+    data_grid,
+    divider,
+    input_field,
+    outlined_button,
+    page_title,
+    primary_button,
+    scroll_column,
+    section_title,
+)
 from ui.views.base_view import BaseView
 
 
@@ -77,7 +92,7 @@ class TweaksView(BaseView):
         prop_key = input_field(t("tweaks.prop_key"), expand=True)
         prop_value = input_field(t("tweaks.prop_value"), expand=True)
         prop_status = ft.Text("", color=MUTED, size=11, selectable=True)
-        prop_table = ft.DataTable(
+        prop_table = data_grid(
             columns=[ft.DataColumn(ft.Text(t("tweaks.key"))), ft.DataColumn(ft.Text(t("tweaks.value")))],
             rows=[],
         )
@@ -221,7 +236,13 @@ class TweaksView(BaseView):
                                 wrap=True,
                                 spacing=10,
                             ),
-                            ft.Container(bgcolor="#111111", border_radius=8, padding=8, content=packages),
+                            ft.Container(
+                                bgcolor=SURFACE_CONTAINER_LOW,
+                                border=ft.Border.all(1, BORDER),
+                                border_radius=20,
+                                padding=12,
+                                content=packages,
+                            ),
                             primary_button(t("tweaks.remove"), remove_selected, icon=ft.Icons.DELETE_OUTLINE),
                         ],
                         spacing=10,
@@ -275,7 +296,13 @@ class TweaksView(BaseView):
                             preset_column,
                             divider(),
                             section_title(t("tweaks.csc_features")),
-                            ft.Container(bgcolor="#111111", border_radius=8, padding=8, content=features_view),
+                            ft.Container(
+                                bgcolor=SURFACE_CONTAINER_LOW,
+                                border=ft.Border.all(1, BORDER),
+                                border_radius=20,
+                                padding=12,
+                                content=features_view,
+                            ),
                         ],
                         spacing=10,
                     )

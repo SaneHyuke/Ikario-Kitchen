@@ -1,84 +1,111 @@
-"""Cartões informativos e de ação rápida reutilizáveis nas views."""
+"""Cartões informativos e de ação rápida reutilizáveis nas views (M3 Expressive)."""
 from __future__ import annotations
 
-from typing import Callable, Optional
+from typing import Callable
 
 import flet as ft
 
-from ui.theme import ACCENT, BORDER, CARD_ALT, MUTED, SUCCESS, TEXT, ERROR, card, section_title
+from ui.theme import (
+    BORDER,
+    ERROR,
+    MUTED,
+    PRIMARY,
+    RADIUS_CARD,
+    SUCCESS,
+    TEXT,
+    m3_card,
+    section_title,
+    tonal_icon_box,
+)
 
 
-def metric_card(title: str, value: str, subtitle: str = "", color: str = ACCENT) -> ft.Container:
-    """Cartão com métrica destacada."""
+def metric_card(title: str, value: str, subtitle: str = "", color: str = PRIMARY) -> ft.Container:
+    """Cartão com métrica destacada e ícone tonal."""
     content = ft.Column(
         [
-            ft.Text(title, size=11, color=MUTED),
-            ft.Text(str(value), size=22, weight=ft.FontWeight.BOLD, color=color),
-            ft.Text(subtitle, size=11, color=MUTED) if subtitle else ft.Container(height=0),
+            tonal_icon_box(ft.Icons.INSIGHTS, color=color, size=40, icon_size=20),
+            ft.Text(str(value), size=26, weight=ft.FontWeight.BOLD, color=TEXT),
+            section_title(title, size=13),
+            ft.Text(subtitle, size=12, color=MUTED) if subtitle else ft.Container(height=0),
         ],
-        spacing=2,
+        spacing=6,
     )
-    return card(content, expand=True, bgcolor=CARD_ALT)
+    return m3_card(content, expand=True)
 
 
 def tool_status_card(name: str, exists: bool, source: str = "", path: str = "") -> ft.Container:
     """Cartão com status de uma ferramenta do core."""
     color = SUCCESS if exists else ERROR
-    return card(
+    return m3_card(
         ft.Column(
             [
-                ft.Row([ft.Icon(ft.Icons.CHECK_CIRCLE if exists else ft.Icons.ERROR_OUTLINE, color=color, size=16), ft.Text(name, weight=ft.FontWeight.BOLD, size=13)]),
-                ft.Text(f"{'OK' if exists else '—'} · {source or '-'}", size=11, color=color),
-                ft.Text(path or "-", size=10, color=MUTED, selectable=True, max_lines=2),
+                ft.Row(
+                    [
+                        tonal_icon_box(
+                            ft.Icons.CHECK_CIRCLE if exists else ft.Icons.ERROR_OUTLINE,
+                            color=color,
+                            size=40,
+                            icon_size=20,
+                        ),
+                        section_title(name, size=15, expand=True),
+                    ],
+                    spacing=10,
+                ),
+                ft.Text(f"{'OK' if exists else '—'} · {source or '-'}", size=12, color=color),
+                ft.Text(path or "-", size=11, color=MUTED, selectable=True, max_lines=2),
             ],
-            spacing=4,
+            spacing=8,
         ),
-        bgcolor=CARD_ALT,
         expand=True,
     )
 
 
-def quick_action_card(title: str, subtitle: str, icon: object, on_click: Callable, color: str = ACCENT) -> ft.Container:
+def quick_action_card(title: str, subtitle: str, icon: object, on_click: Callable, color: str = PRIMARY) -> ft.Container:
     """Cartão clicável para uma ação rápida."""
-    return card(
+    return m3_card(
         ft.TextButton(
             content=ft.Row(
                 [
-                    ft.Icon(icon, color=color, size=24),
+                    tonal_icon_box(icon, color=color, size=48, icon_size=24),
                     ft.Column(
-                        [ft.Text(title, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text(subtitle, size=11, color=MUTED)],
-                        spacing=2,
+                        [
+                            section_title(title, size=16),
+                            ft.Text(subtitle, size=12, color=MUTED),
+                        ],
+                        spacing=3,
                         expand=True,
                     ),
                 ],
-                spacing=10,
+                spacing=12,
             ),
             on_click=on_click,
+            expand=True,
         ),
-        bgcolor=CARD_ALT,
         expand=True,
+        radius=RADIUS_CARD,
     )
 
 
 def partition_card(name: str, size: str = "-", fs: str = "-", path: str = "") -> ft.Container:
     """Cartão de partição detectada."""
-    return card(
+    return m3_card(
         ft.Row(
             [
-                ft.Icon(ft.Icons.STORAGE, color=ACCENT, size=18),
+                tonal_icon_box(ft.Icons.STORAGE, color=PRIMARY, size=44, icon_size=22),
                 ft.Column(
                     [
-                        ft.Text(name, weight=ft.FontWeight.BOLD, size=13),
-                        ft.Text(f"{fs} · {size}", size=11, color=MUTED),
-                        ft.Text(path, size=10, color=MUTED, selectable=True, max_lines=1) if path else ft.Container(height=0),
+                        section_title(name, size=15),
+                        ft.Text(f"{fs} · {size}", size=12, color=MUTED),
+                        ft.Text(path, size=11, color=MUTED, selectable=True, max_lines=1)
+                        if path
+                        else ft.Container(height=0),
                     ],
-                    spacing=2,
+                    spacing=3,
                     expand=True,
                 ),
             ],
-            spacing=8,
+            spacing=10,
         ),
-        bgcolor=CARD_ALT,
         border=ft.Border.all(1, BORDER),
         expand=True,
     )

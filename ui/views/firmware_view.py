@@ -6,7 +6,7 @@ from typing import Dict
 import flet as ft
 
 from ui.components.header import GROUP_VIEWS
-from ui.theme import ACCENT, MUTED, SURFACE, TRANSPARENT
+from ui.theme import PRIMARY, chip
 from ui.views.base_view import BaseView
 
 
@@ -33,38 +33,19 @@ class FirmwareView(BaseView):
         selected = self.selected_key()
         nav = []
         for key, label_key, icon in zip(self.keys, self.labels, self.icons):
-            active = key == selected
             nav.append(
-                ft.Container(
-                    content=ft.Column(
-                        [
-                            ft.Row(
-                                [
-                                    ft.Icon(icon, color=ACCENT if active else MUTED, size=15),
-                                    ft.Text(
-                                        self.t(f"nav.{label_key}"),
-                                        size=12,
-                                        color=ACCENT if active else MUTED,
-                                        weight=ft.FontWeight.BOLD if active else ft.FontWeight.NORMAL,
-                                    ),
-                                ],
-                                spacing=6,
-                                tight=True,
-                            ),
-                            ft.Container(height=2, bgcolor=ACCENT if active else TRANSPARENT),
-                        ],
-                        spacing=3,
-                        tight=True,
-                    ),
-                    padding=ft.Padding.symmetric(horizontal=12, vertical=5),
-                    border=ft.Border(bottom=ft.BorderSide(1, SURFACE)),
+                chip(
+                    self.t(f"nav.{label_key}"),
+                    icon=icon,
+                    selected=key == selected,
+                    color=PRIMARY,
                     on_click=lambda _e, k=key: self.state.navigate(k),
                 )
             )
         sub = self.views[selected]
         return ft.Column(
             [
-                ft.Row(nav, wrap=True, spacing=0),
+                ft.Row(nav, wrap=True, spacing=8),
                 ft.Container(content=sub.build(), expand=True),
             ],
             expand=True,

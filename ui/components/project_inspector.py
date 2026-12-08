@@ -1,4 +1,7 @@
-"""Painel direito "Project Inspector" (projeto + extração), recolhível."""
+"""Painel direito "Project Inspector" (projeto + extração), recolhível.
+
+Estilo Material 3 Expressive: containers tonais, switches M3 e botões pílula.
+"""
 from __future__ import annotations
 
 import logging
@@ -8,15 +11,21 @@ import flet as ft
 
 from ui.state import AppState
 from ui.theme import (
-    ACCENT,
     BORDER,
     ERROR,
     MUTED,
+    PRIMARY,
+    PRIMARY_CONTAINER,
+    RADIUS_CARD,
     SUCCESS,
+    SURFACE_CONTAINER_HIGH,
     TEXT,
     divider,
     input_field,
+    m3_button_style,
+    section_header,
     section_title,
+    tonal_icon_box,
 )
 
 
@@ -43,27 +52,23 @@ class ProjectInspector:
         self.source_field = input_field(state.t("project_inspector.rom_file"), width=width - 32)
         self.status_text = ft.Text("", size=11, color=MUTED)
 
+        def m3_switch(key: str, label: str) -> ft.Switch:
+            return ft.Switch(
+                label=label,
+                value=state.extract_options.get(key, False),
+                on_change=self._option_changed(key),
+                active_color=PRIMARY,
+                active_track_color=PRIMARY_CONTAINER,
+                inactive_thumb_color=MUTED,
+                inactive_track_color=SURFACE_CONTAINER_HIGH,
+                label_text_style=ft.TextStyle(color=TEXT, size=12),
+            )
+
         self.switches = {
-            "keep_super": ft.Switch(
-                label=state.t("project_inspector.keep_super"),
-                value=state.extract_options.get("keep_super", False),
-                on_change=self._option_changed("keep_super"),
-            ),
-            "keep_samsung_tar": ft.Switch(
-                label=state.t("project_inspector.keep_tar"),
-                value=state.extract_options.get("keep_samsung_tar", False),
-                on_change=self._option_changed("keep_samsung_tar"),
-            ),
-            "verify_md5": ft.Switch(
-                label=state.t("project_inspector.verify_md5"),
-                value=state.extract_options.get("verify_md5", True),
-                on_change=self._option_changed("verify_md5"),
-            ),
-            "unpack_only": ft.Switch(
-                label=state.t("project_inspector.unpack_only"),
-                value=state.extract_options.get("unpack_only", False),
-                on_change=self._option_changed("unpack_only"),
-            ),
+            "keep_super": m3_switch("keep_super", state.t("project_inspector.keep_super")),
+            "keep_samsung_tar": m3_switch("keep_samsung_tar", state.t("project_inspector.keep_tar")),
+            "verify_md5": m3_switch("verify_md5", state.t("project_inspector.verify_md5")),
+            "unpack_only": m3_switch("unpack_only", state.t("project_inspector.unpack_only")),
         }
 
         self.toggle_button = ft.IconButton(
@@ -75,25 +80,34 @@ class ProjectInspector:
         self.body.controls = self._sections()
         self.container = ft.Container(
             width=width,
-            bgcolor="#191919",
+            bgcolor=SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, BORDER),
-            border_radius=10,
-            padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+            border_radius=RADIUS_CARD,
+            padding=ft.Padding.symmetric(horizontal=14, vertical=14),
+            animate_opacity=180,
             content=ft.Column(
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.FOLDER_SPECIAL, color=ACCENT, size=18),
-                            ft.Text(state.t("project_inspector.title"), size=14, weight=ft.FontWeight.BOLD, color=TEXT),
+                            tonal_icon_box(
+                                ft.Icons.FOLDER_SPECIAL, color=PRIMARY, size=40, icon_size=20
+                            ),
+                            section_header(
+                                state.t("project_inspector.title"),
+                                size=20,
+                                icon=None,
+                                expand=True,
+                            ),
                             self.toggle_button,
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        spacing=8,
+                        spacing=10,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                     divider(),
                     self.body,
                 ],
-                spacing=8,
+                spacing=10,
                 expand=True,
             ),
         )
@@ -113,8 +127,7 @@ class ProjectInspector:
                             ft.Button(
                                 content=t("project_inspector.create"),
                                 icon=ft.Icons.ADD,
-                                bgcolor=ACCENT,
-                                color="#FFFFFF",
+                                style=m3_button_style("filled"),
                                 on_click=self._create_project,
                                 expand=True,
                             ),
@@ -140,6 +153,7 @@ class ProjectInspector:
                             ft.Button(
                                 content=t("project_inspector.select_rom"),
                                 icon=ft.Icons.FOLDER_OPEN,
+                                style=m3_button_style("tonal"),
                                 on_click=self._pick_source,
                                 expand=True,
                             ),
@@ -150,8 +164,7 @@ class ProjectInspector:
                     ft.Button(
                         content=t("project_inspector.extract"),
                         icon=ft.Icons.INPUT,
-                        bgcolor=ACCENT,
-                        color="#FFFFFF",
+                        style=m3_button_style("filled"),
                         on_click=self._extract,
                         width=self.width - 32,
                     ),

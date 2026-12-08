@@ -395,5 +395,11 @@
   "modern.load_firmware": "Загрузить прошивку",
   "modern.start_process": "Начать процесс",
   "modern.save_project": "Сохранить проект",
-  "modern.no_images": "В активном проекте нет загруженных образов."
+  "modern.no_images": "В активном проекте нет загруженных образов.",
+  "m3.filter_all": "Все",
+  "m3.filter_info": "Инфо",
+  "m3.filter_warn": "Предупр.",
+  "m3.filter_error": "Ошибка",
+  "m3.live": "В ЭФИРЕ",
+  "m3.expand_console": "Развернуть/свернуть консоль"
 }

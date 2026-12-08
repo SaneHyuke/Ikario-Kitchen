@@ -8,7 +8,7 @@ from typing import Callable, Deque, Dict, List, Optional
 
 import flet as ft
 
-from ui.theme import ACCENT, SURFACE
+from ui.theme import SURFACE_CONTAINER_HIGH, TEXT
 
 from core import samsung_csc
 from core.android_bridge import get_storage_status, request_android_storage_permission_note
@@ -151,7 +151,10 @@ class AppState:
     def toast(self, message: str) -> None:
         if self.page is None:
             return
-        snack = ft.SnackBar(ft.Text(message, color="#FFFFFF"), bgcolor=SURFACE)
+        snack = ft.SnackBar(
+            ft.Text(message, color=TEXT, size=13),
+            bgcolor=SURFACE_CONTAINER_HIGH,
+        )
         # Flet 1.1.4 expõe page.open(); versões anteriores usam show_dialog/snack_bar.
         for method in ("open", "show_dialog"):
             try:

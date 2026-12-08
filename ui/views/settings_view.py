@@ -8,7 +8,22 @@ import flet as ft
 
 from core.config import get_platform_key
 from ui.components.cards import metric_card
-from ui.theme import ACCENT, ERROR, MUTED, SUCCESS, WARNING, card, divider, input_field, outlined_button, page_title, scroll_column, section_title
+from ui.theme import (
+    ACCENT,
+    ERROR,
+    MUTED,
+    SUCCESS,
+    SURFACE_CONTAINER_HIGH,
+    WARNING,
+    card,
+    data_grid,
+    divider,
+    input_field,
+    outlined_button,
+    page_title,
+    scroll_column,
+    section_title,
+)
 from ui.views.base_view import BaseView
 
 
@@ -29,7 +44,7 @@ class SettingsView(BaseView):
         )
 
         ok_count, total_count = state.binary_counts()
-        table = ft.DataTable(
+        table = data_grid(
             columns=[
                 ft.DataColumn(ft.Text(t("settings.tool"))),
                 ft.DataColumn(ft.Text(t("settings.status"))),
@@ -112,7 +127,7 @@ class SettingsView(BaseView):
                             wrap=True,
                             spacing=8,
                         ),
-                        bgcolor="#242424",
+                        bgcolor=SURFACE_CONTAINER_HIGH,
                     )
                 )
             if not plugins_list.controls:

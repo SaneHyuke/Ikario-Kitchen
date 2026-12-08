@@ -1,8 +1,7 @@
-"""Dashboard moderno (shadcn-like) adaptado ao Flet 1.1.4.
+"""Dashboard Material 3 Expressive adaptado ao Flet 1.1.4.
 
-Mantém o fluxo real do core (projetos, extração, build) com tema
-dark de camadas, cards de estatística, tabela de partições e console
-recolhível.
+Mantém o fluxo real do core (projetos, extração, build) com containers
+tonais, cards de estatística, partições e console recolhível.
 """
 from __future__ import annotations
 
@@ -14,23 +13,49 @@ from typing import Dict, List, Optional
 import flet as ft
 
 from ui.state import AppState
-from ui.theme import MUTED
+from ui.theme import (
+    BG as M3_BG,
+    BORDER as M3_BORDER,
+    ERROR as M3_ERROR,
+    FONT as M3_FONT,
+    MONO as M3_MONO,
+    PRIMARY as M3_PRIMARY,
+    PRIMARY_CONTAINER as M3_PRIMARY_CONTAINER,
+    RADIUS_CARD as M3_RADIUS_CARD,
+    RADIUS_PILL as M3_RADIUS_PILL,
+    SUCCESS as M3_SUCCESS,
+    SURFACE as M3_SURFACE,
+    SURFACE_CONTAINER_HIGH as M3_CARD,
+    SURFACE_CONTAINER_LOW,
+    TEXT as M3_TEXT,
+    WARNING as M3_WARNING,
+    m3_button_style,
+    m3_card,
+    section_header,
+    status_badge,
+    tonal_icon_box,
+)
 from ui.views.base_view import BaseView
 
 
 class AppTheme:
-    BG = "#0A0A10"
-    SURFACE = "#151522"
-    CARD = "#1C1C2E"
-    BORDER = "#2A2A3C"
-    PRIMARY = "#00D4FF"
-    SUCCESS = "#00FF94"
-    WARNING = "#FFC107"
-    ERROR = "#FF5252"
-    TEXT = "#E8E8F0"
-    TEXT_SECONDARY = "#9494A8"
-    FONT = "Inter, Segoe UI, sans-serif"
-    MONO = "Consolas, monospace"
+    """Aliases M3 Expressive (compatíveis com o código antigo do dashboard)."""
+
+    BG = M3_BG
+    SURFACE = M3_SURFACE
+    CARD = M3_CARD
+    BORDER = M3_BORDER
+    PRIMARY = M3_PRIMARY
+    PRIMARY_CONTAINER = M3_PRIMARY_CONTAINER
+    SUCCESS = M3_SUCCESS
+    WARNING = M3_WARNING
+    ERROR = M3_ERROR
+    TEXT = M3_TEXT
+    TEXT_SECONDARY = "#A8A2B5"
+    FONT = M3_FONT
+    MONO = M3_MONO
+    RADIUS_CARD = M3_RADIUS_CARD
+    RADIUS_PILL = M3_RADIUS_PILL
 
 
 def _human_size(num_bytes: int) -> str:
@@ -54,22 +79,34 @@ def _level(line: str) -> str:
 
 
 class StatCard(ft.Container):
-    def __init__(self, title: str, value: str, icon, color: str, width: int = 180):
+    def __init__(self, title: str, value: str, icon, color: str, width: int = 190):
         self._title = title
         self._value = value
         super().__init__(
             bgcolor=AppTheme.CARD,
             border=ft.Border.all(1, AppTheme.BORDER),
-            border_radius=12,
-            padding=ft.Padding.all(16),
+            border_radius=AppTheme.RADIUS_CARD,
+            padding=ft.Padding.all(20),
             width=width,
+            animate_scale=180,
             content=ft.Column(
                 [
-                    ft.Icon(icon, color=color, size=24),
-                    ft.Text(value, color=AppTheme.TEXT, size=19, weight=ft.FontWeight.BOLD, font_family=AppTheme.FONT),
-                    ft.Text(title, color=AppTheme.TEXT_SECONDARY, size=11, font_family=AppTheme.FONT),
+                    tonal_icon_box(icon, color=color, size=48, icon_size=24),
+                    ft.Text(
+                        value,
+                        color=AppTheme.TEXT,
+                        size=27,
+                        weight=ft.FontWeight.BOLD,
+                        font_family=AppTheme.FONT,
+                    ),
+                    ft.Text(
+                        title.upper(),
+                        color=AppTheme.TEXT_SECONDARY,
+                        size=11,
+                        font_family=AppTheme.FONT,
+                    ),
                 ],
-                spacing=6,
+                spacing=10,
                 tight=True,
             ),
         )
@@ -96,34 +133,70 @@ class PartitionCard(ft.Container):
         self.path = ""
         icon = ft.Icons.CHECK_CIRCLE if loaded else ft.Icons.RADIO_BUTTON_UNCHECKED
         color = AppTheme.SUCCESS if loaded else AppTheme.TEXT_SECONDARY
+        def pill_button(pill_icon, pill_color, tooltip, handler):
+            return ft.Container(
+                width=38,
+                height=38,
+                bgcolor=SURFACE_CONTAINER_LOW,
+                border=ft.Border.all(1, AppTheme.BORDER),
+                border_radius=AppTheme.RADIUS_PILL,
+                content=ft.IconButton(
+                    pill_icon,
+                    icon_color=pill_color,
+                    tooltip=tooltip,
+                    on_click=handler,
+                ),
+                animate_scale=140,
+            )
+
         super().__init__(
             bgcolor=AppTheme.CARD,
             border=ft.Border.all(1, AppTheme.BORDER),
-            border_radius=10,
-            padding=ft.Padding(12, 10, 12, 10),
+            border_radius=24,
+            padding=ft.Padding.symmetric(horizontal=16, vertical=12),
+            animate_scale=160,
             content=ft.Row(
                 [
-                    ft.Icon(icon, color=color, size=18),
+                    tonal_icon_box(icon, color=color, size=42, icon_size=21),
                     ft.Column(
                         [
-                            ft.Text(name, color=AppTheme.TEXT, size=13, weight=ft.FontWeight.BOLD, font_family=AppTheme.FONT),
+                            ft.Text(
+                                name,
+                                color=AppTheme.TEXT,
+                                size=15,
+                                weight=ft.FontWeight.BOLD,
+                                font_family=AppTheme.FONT,
+                            ),
                             ft.Text(
                                 f"{fs_type} • {size}" if fs_type else size,
                                 color=AppTheme.TEXT_SECONDARY,
-                                size=11,
+                                size=12,
                                 font_family=AppTheme.FONT,
                             ),
                         ],
-                        spacing=2,
+                        spacing=3,
                         expand=True,
                     ),
                     ft.Row(
                         [
-                            ft.IconButton(ft.Icons.UNARCHIVE, icon_color=AppTheme.PRIMARY, tooltip="Extrair", on_click=on_extract),
-                            ft.IconButton(ft.Icons.EDIT, icon_color=AppTheme.TEXT, tooltip="Editar", on_click=on_edit),
-                            ft.IconButton(ft.Icons.DELETE_OUTLINE, icon_color=AppTheme.ERROR, tooltip="Limpar", on_click=on_remove),
+                            pill_button(
+                                ft.Icons.UNARCHIVE,
+                                AppTheme.PRIMARY,
+                                "Extrair",
+                                on_extract,
+                            ),
+                            pill_button(
+                                ft.Icons.EDIT, AppTheme.TEXT, "Editar", on_edit
+                            ),
+                            pill_button(
+                                ft.Icons.DELETE_OUTLINE,
+                                AppTheme.ERROR,
+                                "Limpar",
+                                on_remove,
+                            ),
                         ],
-                        spacing=0,
+                        spacing=6,
+                        tight=True,
                     ),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -138,32 +211,48 @@ class MiniConsole(ft.Container):
     def __init__(self, state: AppState):
         self.state = state
         self.expanded = False
-        self.list_view = ft.ListView(auto_scroll=True, height=150, spacing=2)
-        self.header_icon = ft.Icon(ft.Icons.KEYBOARD_ARROW_DOWN, color=AppTheme.PRIMARY, size=16)
+        self.list_view = ft.ListView(auto_scroll=True, height=150, spacing=3)
+        self.header_icon = ft.Icon(ft.Icons.EXPAND_MORE, color=AppTheme.PRIMARY, size=20)
         self.counter = ft.Text("0", color=AppTheme.TEXT_SECONDARY, size=11)
-        button_style = ft.ButtonStyle(
-            shape=ft.RoundedRectangleBorder(radius=8),
-            padding=ft.Padding(10, 6, 10, 6),
-        )
         super().__init__(
-            bgcolor=AppTheme.SURFACE,
+            bgcolor=AppTheme.CARD,
             border=ft.Border.all(1, AppTheme.BORDER),
-            border_radius=10,
-            padding=10,
+            border_radius=AppTheme.RADIUS_CARD,
+            padding=16,
+            animate_opacity=180,
             content=ft.Column(
                 [
                     ft.Row(
                         [
-                            ft.IconButton(ft.Icons.TERMINAL, icon_color=AppTheme.PRIMARY, on_click=self.toggle, tooltip="Expandir/recolher"),
-                            ft.Text(self.state.t("modern.console"), color=AppTheme.TEXT, weight=ft.FontWeight.BOLD, size=13),
+                            tonal_icon_box(
+                                ft.Icons.TERMINAL,
+                                color=AppTheme.PRIMARY,
+                                size=38,
+                                icon_size=19,
+                            ),
+                            ft.Text(
+                                self.state.t("modern.console"),
+                                color=AppTheme.TEXT,
+                                weight=ft.FontWeight.BOLD,
+                                size=18,
+                            ),
+                            status_badge(self.state.t("m3.live"), AppTheme.SUCCESS),
                             self.counter,
+                            ft.IconButton(
+                                ft.Icons.EXPAND_MORE,
+                                icon_color=AppTheme.PRIMARY,
+                                on_click=self.toggle,
+                                tooltip=self.state.t("m3.expand_console"),
+                            ),
                             self.header_icon,
                         ],
                         spacing=8,
+                        wrap=True,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                     ft.Container(content=self.list_view, visible=False),
                 ],
-                spacing=6,
+                spacing=10,
             ),
         )
         self.body = self.content.controls[1]
@@ -172,7 +261,7 @@ class MiniConsole(ft.Container):
     def toggle(self, _=None):
         self.expanded = not self.expanded
         self.body.visible = self.expanded
-        self.header_icon.name = ft.Icons.KEYBOARD_ARROW_UP if self.expanded else ft.Icons.KEYBOARD_ARROW_DOWN
+        self.header_icon.name = ft.Icons.EXPAND_LESS if self.expanded else ft.Icons.EXPAND_MORE
         self._safe_update()
 
     def append(self, line: str):
@@ -186,7 +275,7 @@ class MiniConsole(ft.Container):
         prefix = {"info": "•", "success": "✓", "warning": "!", "error": "x"}[level]
         stamp = datetime.now().strftime("%H:%M:%S")
         self.list_view.controls.append(
-            ft.Text(f"[{stamp}] {prefix} {line}", color=color, size=11, font_family=AppTheme.MONO, selectable=True)
+            ft.Text(f"[{stamp}] {prefix} {line}", color=color, size=12, font_family=AppTheme.MONO, selectable=True)
         )
         if len(self.list_view.controls) > 800:
             del self.list_view.controls[:200]
@@ -211,13 +300,13 @@ class ModernDashboardView(BaseView):
         self.stat_partitions: Optional[StatCard] = None
         self.stat_free: Optional[StatCard] = None
         self.partitions_column = ft.Column(spacing=6)
-        self.progress_label = ft.Text("0%", color=AppTheme.PRIMARY, size=12, weight=ft.FontWeight.BOLD)
+        self.progress_label = ft.Text("0%", color=AppTheme.PRIMARY, size=18, weight=ft.FontWeight.BOLD)
         self.progress_bar = ft.ProgressBar(
             value=0.0,
-            bar_height=8,
+            bar_height=10,
             color=AppTheme.PRIMARY,
-            bgcolor=AppTheme.SURFACE,
-            border_radius=4,
+            bgcolor=AppTheme.CARD,
+            border_radius=AppTheme.RADIUS_PILL,
         )
 
     # ---------------- dados ----------------
@@ -255,11 +344,26 @@ class ModernDashboardView(BaseView):
         if not images:
             self.partitions_column.controls.append(
                 ft.Container(
-                    bgcolor=AppTheme.SURFACE,
+                    bgcolor=SURFACE_CONTAINER_LOW,
                     border=ft.Border.all(1, AppTheme.BORDER),
-                    border_radius=10,
-                    padding=14,
-                    content=ft.Text(self.state.t("modern.no_images"), color=AppTheme.TEXT_SECONDARY, size=12),
+                    border_radius=AppTheme.RADIUS_CARD,
+                    padding=20,
+                    content=ft.Row(
+                        [
+                            tonal_icon_box(
+                                ft.Icons.FOLDER_OPEN,
+                                color=AppTheme.PRIMARY,
+                                size=44,
+                                icon_size=22,
+                            ),
+                            ft.Text(
+                                self.state.t("modern.no_images"),
+                                color=AppTheme.TEXT_SECONDARY,
+                                size=13,
+                            ),
+                        ],
+                        spacing=12,
+                    ),
                 )
             )
         for img in images:
@@ -409,29 +513,37 @@ class ModernDashboardView(BaseView):
         self._refresh_stats()
         self._refresh_partitions()
 
-        button_style = ft.ButtonStyle(
-            shape=ft.RoundedRectangleBorder(radius=10),
-            padding=ft.Padding(16, 12, 16, 12),
-        )
         header = ft.Row(
             [
-                ft.Row(
-                    [
-                        ft.Icon(ft.Icons.SPACE_DASHBOARD, color=AppTheme.PRIMARY, size=26),
-                        ft.Text(self.state.t("nav.dashboard"), color=AppTheme.TEXT, size=24, weight=ft.FontWeight.BOLD, font_family=AppTheme.FONT),
-                        ft.Text(f"v{self.state.i18n.locale}", color=AppTheme.TEXT_SECONDARY, size=11, visible=False),
-                    ],
-                    spacing=10,
+                section_header(
+                    self.state.t("nav.dashboard"),
+                    subtitle=self.state.t("dashboard.summary"),
+                    icon=ft.Icons.SPACE_DASHBOARD,
+                    color=AppTheme.PRIMARY,
+                    size=32,
+                    expand=True,
                 ),
+                status_badge(self.state.i18n.locale.upper(), AppTheme.PRIMARY),
                 ft.Row(
                     [
-                        ft.IconButton(ft.Icons.NOTIFICATIONS_NONE, icon_color=AppTheme.TEXT_SECONDARY, on_click=lambda _: self.console.toggle()),
-                        ft.IconButton(ft.Icons.SETTINGS_OUTLINED, icon_color=AppTheme.TEXT_SECONDARY, on_click=lambda _: self.state.navigate("settings")),
+                        ft.IconButton(
+                            ft.Icons.NOTIFICATIONS_NONE,
+                            icon_color=AppTheme.TEXT_SECONDARY,
+                            on_click=lambda _: self.console.toggle(),
+                            tooltip=self.state.t("modern.console"),
+                        ),
+                        ft.IconButton(
+                            ft.Icons.SETTINGS_OUTLINED,
+                            icon_color=AppTheme.TEXT_SECONDARY,
+                            on_click=lambda _: self.state.navigate("settings"),
+                        ),
                     ],
-                    spacing=0,
+                    spacing=4,
                 ),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            wrap=True,
         )
 
         return ft.Column(
@@ -439,43 +551,70 @@ class ModernDashboardView(BaseView):
                 header,
                 ft.Row(
                     [self.stat_status, self.stat_firmware, self.stat_partitions, self.stat_free],
-                    spacing=14,
+                    spacing=16,
                     wrap=True,
                 ),
-                ft.Text(self.state.t("modern.firmware_partitions"), color=AppTheme.TEXT, size=16, weight=ft.FontWeight.BOLD, font_family=AppTheme.FONT),
-                ft.Container(
-                    bgcolor=AppTheme.SURFACE,
-                    border=ft.Border.all(1, AppTheme.BORDER),
-                    border_radius=12,
-                    padding=12,
-                    content=self.partitions_column,
+                section_header(
+                    self.state.t("modern.firmware_partitions"),
+                    icon=ft.Icons.LAYERS,
+                    color=AppTheme.PRIMARY,
+                    size=24,
                 ),
-                ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Text(self.state.t("modern.progress"), color=AppTheme.TEXT_SECONDARY, size=12),
-                                self.progress_label,
-                            ],
-                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        ),
-                        self.progress_bar,
-                    ],
-                    spacing=4,
+                m3_card(self.partitions_column, padding=18, radius=28),
+                m3_card(
+                    ft.Column(
+                        [
+                            ft.Row(
+                                [
+                                    ft.Text(
+                                        self.state.t("modern.progress"),
+                                        color=AppTheme.TEXT_SECONDARY,
+                                        size=14,
+                                    ),
+                                    self.progress_label,
+                                ],
+                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            ),
+                            self.progress_bar,
+                        ],
+                        spacing=10,
+                    ),
+                    padding=20,
+                    radius=24,
                 ),
                 ft.Row(
                     [
-                        ft.Button(self.state.t("modern.load_firmware"), icon=ft.Icons.FOLDER_OPEN, bgcolor=AppTheme.CARD, color=AppTheme.TEXT, style=button_style, on_click=self._load_firmware),
-                        ft.Button(self.state.t("modern.start_process"), icon=ft.Icons.PLAY_ARROW, bgcolor=AppTheme.PRIMARY, color="#001018", style=button_style, on_click=self._start_process),
-                        ft.Button(self.state.t("modern.save_project"), icon=ft.Icons.SAVE, bgcolor=AppTheme.CARD, color=AppTheme.TEXT, style=button_style, on_click=self._save_project),
-                        ft.Button(self.state.t("common.clean"), icon=ft.Icons.CLEANING_SERVICES, bgcolor=AppTheme.SURFACE, color=AppTheme.TEXT_SECONDARY, style=button_style, on_click=self._clean_project),
+                        ft.Button(
+                            self.state.t("modern.load_firmware"),
+                            icon=ft.Icons.FOLDER_OPEN,
+                            style=m3_button_style("tonal"),
+                            on_click=self._load_firmware,
+                        ),
+                        ft.Button(
+                            self.state.t("modern.start_process"),
+                            icon=ft.Icons.PLAY_ARROW,
+                            style=m3_button_style("filled"),
+                            on_click=self._start_process,
+                        ),
+                        ft.Button(
+                            self.state.t("modern.save_project"),
+                            icon=ft.Icons.SAVE,
+                            style=m3_button_style("tonal"),
+                            on_click=self._save_project,
+                        ),
+                        ft.Button(
+                            self.state.t("common.clean"),
+                            icon=ft.Icons.CLEANING_SERVICES,
+                            style=m3_button_style("outlined", text_color=AppTheme.TEXT_SECONDARY),
+                            on_click=self._clean_project,
+                        ),
                     ],
                     spacing=10,
                     wrap=True,
                 ),
                 self.console,
             ],
-            spacing=14,
+            spacing=18,
             scroll=ft.ScrollMode.AUTO,
             expand=True,
         )

@@ -395,5 +395,11 @@
   "modern.load_firmware": "Muat Firmware",
   "modern.start_process": "Mulai Proses",
   "modern.save_project": "Simpan Proyek",
-  "modern.no_images": "Tidak ada gambar dimuat di proyek aktif."
+  "modern.no_images": "Tidak ada gambar dimuat di proyek aktif.",
+  "m3.filter_all": "Semua",
+  "m3.filter_info": "Info",
+  "m3.filter_warn": "Peringatan",
+  "m3.filter_error": "Kesalahan",
+  "m3.live": "LANGSUNG",
+  "m3.expand_console": "Perluas/ciutkan konsol"
 }

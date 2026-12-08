@@ -1,6 +1,7 @@
-"""Console de logs HUD: painel inferior recolhível + gaveta modal (mobile).
+"""Console de logs Material 3 Expressive: painel recolhível + gaveta (mobile).
 
-Mantém filtro ALL/INFO/WARN/ERROR, auto-scroll, contador, limpar e exportar.
+Mantém filtro ALL/INFO/WARN/ERROR (dropdown e chips), auto-scroll, contador,
+limpar e exportar.
 """
 from __future__ import annotations
 
@@ -13,16 +14,20 @@ import flet as ft
 
 from ui.state import AppState
 from ui.theme import (
-    ACCENT,
     BORDER,
-    CONSOLE,
     ERROR,
     MUTED,
+    PRIMARY,
+    RADIUS_CARD,
     SUCCESS,
-    SURFACE,
+    SURFACE_CONTAINER_HIGH,
+    SURFACE_CONTAINER_LOW,
     TEXT,
     WARNING,
+    chip,
+    m3_button_style,
     section_title,
+    tonal_icon_box,
 )
 
 _LEVEL_RE = re.compile(r"\|\s*(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\s*\|", re.IGNORECASE)
@@ -83,24 +88,26 @@ class LogConsole:
 
         self.filter = self._filter_dropdown()
         self.drawer_filter = self._filter_dropdown()
-        self.counter = ft.Text("", size=10, color=MUTED)
-        self.drawer_counter = ft.Text("", size=10, color=MUTED)
+        self.filter_chips = self._filter_chips()
+        self.counter = ft.Text("", size=11, color=MUTED)
+        self.drawer_counter = ft.Text("", size=11, color=MUTED)
 
         self.toggle_button = ft.IconButton(
             icon=ft.Icons.KEYBOARD_ARROW_UP,
-            icon_color=ACCENT,
+            icon_color=PRIMARY,
             tooltip=state.t("log.expand"),
             on_click=lambda _e: self.toggle(),
         )
 
         self.logs_area = ft.Container(
-            bgcolor=CONSOLE,
+            bgcolor=SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, BORDER),
-            border_radius=6,
-            padding=ft.Padding.all(7),
+            border_radius=RADIUS_CARD,
+            padding=ft.Padding.all(12),
             height=self.height,
             content=self.list_view,
             visible=self.expanded,
+            animate_opacity=160,
         )
 
         self.container = self._build_panel()
@@ -122,9 +129,9 @@ class LogConsole:
             text_size=11,
             color=TEXT,
             filled=True,
-            fill_color=SURFACE,
+            fill_color=SURFACE_CONTAINER_HIGH,
             border_color=BORDER,
-            focused_border_color=ACCENT,
+            focused_border_color=PRIMARY,
             options=[
                 ft.dropdown.Option("ALL", text=self.state.t("log.all")),
                 ft.dropdown.Option("INFO", text=self.state.t("log.info")),
@@ -134,37 +141,86 @@ class LogConsole:
             on_select=self._on_filter,
         )
 
+    def _filter_chips(self) -> ft.Row:
+        """Chips tonais de filtro (atalho visual para o dropdown)."""
+        self.level_chips: dict[str, object] = {}
+        labels = {
+            "ALL": self.state.t("m3.filter_all"),
+            "INFO": self.state.t("m3.filter_info"),
+            "WARN": self.state.t("m3.filter_warn"),
+            "ERROR": self.state.t("m3.filter_error"),
+        }
+        colors = {
+            "ALL": PRIMARY,
+            "INFO": TEXT,
+            "WARN": WARNING,
+            "ERROR": ERROR,
+        }
+        row = []
+        for key, label in labels.items():
+            item = chip(
+                label,
+                selected=key == self.level,
+                color=colors[key],
+                on_click=lambda _e, k=key: self._set_level(k),
+            )
+            self.level_chips[key] = item
+            row.append(item)
+        return ft.Row(row, spacing=6, wrap=True)
+
+    def _sync_filter_chips(self) -> None:
+        for key, item in self.level_chips.items():
+            try:
+                item.set_selected(key == self.level)
+            except Exception:
+                pass
+
+    def _set_level(self, value: str) -> None:
+        self.level = value
+        for control in (self.filter, self.drawer_filter):
+            control.value = value
+        self._sync_filter_chips()
+        self.list_view.controls.clear()
+        self.drawer_list.controls.clear()
+        for line in list(self.state.logs):
+            self._append_line(line, update=False)
+        self._update_counters()
+        self._safe_update()
+
     # ---------------- UI ----------------
     def _build_panel(self) -> ft.Container:
         header = ft.Row(
             [
                 ft.Row(
                     [
-                        ft.Icon(ft.Icons.TERMINAL, color=SUCCESS, size=15),
-                        section_title(self.state.t("log.title")),
+                        tonal_icon_box(
+                            ft.Icons.TERMINAL, color=SUCCESS, size=34, icon_size=18
+                        ),
+                        section_title(self.state.t("log.title"), size=18),
                         self.counter,
                     ],
-                    spacing=8,
+                    spacing=10,
                     tight=True,
                 ),
                 ft.Row(
                     [
                         self.filter,
+                        self.filter_chips,
                         ft.TextButton(
                             self.state.t("log.clear"),
                             icon=ft.Icons.DELETE_OUTLINE,
                             on_click=self._clear,
-                            style=ft.ButtonStyle(color=MUTED),
+                            style=m3_button_style("text", text_color=MUTED),
                         ),
                         ft.TextButton(
                             self.state.t("log.export"),
                             icon=ft.Icons.FILE_DOWNLOAD,
                             on_click=self._export_clicked,
-                            style=ft.ButtonStyle(color=MUTED),
+                            style=m3_button_style("text", text_color=MUTED),
                         ),
                         self.toggle_button,
                     ],
-                    spacing=4,
+                    spacing=6,
                     wrap=True,
                 ),
             ],
@@ -172,35 +228,43 @@ class LogConsole:
             wrap=True,
         )
         return ft.Container(
-            bgcolor=SURFACE,
+            bgcolor=SURFACE_CONTAINER_LOW,
             border=ft.Border(top=ft.BorderSide(1, BORDER)),
-            padding=ft.Padding.symmetric(horizontal=12, vertical=4),
-            content=ft.Column([header, self.logs_area], spacing=4),
+            border_radius=ft.BorderRadius.only(top_left=28, top_right=28),
+            padding=ft.Padding.symmetric(horizontal=16, vertical=8),
+            content=ft.Column([header, self.logs_area], spacing=8),
         )
 
     def _build_drawer(self) -> ft.AlertDialog:
         close_button = ft.IconButton(
             icon=ft.Icons.CLOSE,
-            icon_color=ACCENT,
+            icon_color=PRIMARY,
             tooltip=self.state.t("log.close"),
             on_click=self.close_drawer,
         )
         content = ft.Container(
-            bgcolor=CONSOLE,
+            bgcolor=SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, BORDER),
-            border_radius=10,
-            padding=10,
+            border_radius=RADIUS_CARD,
+            padding=16,
             content=ft.Column(
                 [
                     ft.Row(
                         [
                             ft.Row(
                                 [
-                                    ft.Icon(ft.Icons.TERMINAL, color=SUCCESS, size=16),
-                                    ft.Text(self.state.t("log.title_drawer"), color=TEXT, weight=ft.FontWeight.BOLD),
+                                    tonal_icon_box(
+                                        ft.Icons.TERMINAL, color=SUCCESS, size=38, icon_size=20
+                                    ),
+                                    ft.Text(
+                                        self.state.t("log.title_drawer"),
+                                        color=TEXT,
+                                        size=20,
+                                        weight=ft.FontWeight.BOLD,
+                                    ),
                                     self.drawer_counter,
                                 ],
-                                spacing=8,
+                                spacing=10,
                                 tight=True,
                             ),
                             close_button,
@@ -214,37 +278,43 @@ class LogConsole:
                                 self.state.t("log.clear"),
                                 icon=ft.Icons.DELETE_OUTLINE,
                                 on_click=self._clear,
-                                style=ft.ButtonStyle(color=MUTED),
+                                style=m3_button_style("text", text_color=MUTED),
                             ),
                             ft.TextButton(
                                 self.state.t("log.export"),
                                 icon=ft.Icons.FILE_DOWNLOAD,
                                 on_click=self._export_clicked,
-                                style=ft.ButtonStyle(color=MUTED),
+                                style=m3_button_style("text", text_color=MUTED),
                             ),
                         ],
-                        spacing=4,
+                        spacing=6,
                         wrap=True,
                     ),
                     ft.Container(
-                        bgcolor="#070C13",
+                        bgcolor=SURFACE_CONTAINER_LOW,
                         border=ft.Border.all(1, BORDER),
-                        border_radius=6,
-                        padding=8,
+                        border_radius=RADIUS_CARD,
+                        padding=12,
                         height=420,
                         content=self.drawer_list,
                     ),
                 ],
-                spacing=8,
+                spacing=10,
                 tight=True,
             ),
         )
         return ft.AlertDialog(
             modal=True,
-            bgcolor=CONSOLE,
+            bgcolor=SURFACE_CONTAINER_HIGH,
             alignment=ft.Alignment(0, 0),
             content=content,
-            actions=[ft.TextButton(self.state.t("log.close"), on_click=self.close_drawer)],
+            actions=[
+                ft.TextButton(
+                    self.state.t("log.close"),
+                    on_click=self.close_drawer,
+                    style=m3_button_style("text"),
+                )
+            ],
         )
 
     def _apply_height(self) -> None:
@@ -341,15 +411,7 @@ class LogConsole:
         self.clear()
 
     def _on_filter(self, e) -> None:
-        self.level = e.control.value or "ALL"
-        for control in (self.filter, self.drawer_filter):
-            control.value = self.level
-        self.list_view.controls.clear()
-        self.drawer_list.controls.clear()
-        for line in list(self.state.logs):
-            self._append_line(line, update=False)
-        self._update_counters()
-        self._safe_update()
+        self._set_level(e.control.value or "ALL")
 
     async def _export_clicked(self, e) -> None:
         if self.on_export is not None:
@@ -399,4 +461,4 @@ class LogConsole:
 
 
 # Compatibilidade com versões anteriores deste módulo.
-CARD_HOLDER = SURFACE
+CARD_HOLDER = SURFACE_CONTAINER_HIGH

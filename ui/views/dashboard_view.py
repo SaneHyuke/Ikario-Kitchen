@@ -30,6 +30,7 @@ from ui.theme import (
     divider,
     glow_card,
     input_field,
+    m3_button_style,
     outlined_button,
     page_title,
     primary_button,
@@ -424,22 +425,22 @@ class DashboardView(BaseView):
                 ft.TextButton(
                     t("dashboard.action.extract"),
                     on_click=lambda _e, n=name, p=path, f=fs: self._extract_partition(n, p, f),
-                    style=ft.ButtonStyle(color=ACCENT),
+                    style=m3_button_style("text"),
                 ),
                 ft.TextButton(
                     t("dashboard.action.edit"),
                     on_click=lambda _e, n=name, p=path: self._edit_partition(n, p),
-                    style=ft.ButtonStyle(color=ACCENT),
+                    style=m3_button_style("text"),
                 ),
                 ft.TextButton(
                     t("dashboard.action.clear"),
                     on_click=lambda _e, n=name: self._clear_partition(n),
-                    style=ft.ButtonStyle(color=ERROR),
+                    style=m3_button_style("text", text_color=ERROR),
                 ),
                 ft.TextButton(
                     t("dashboard.action.remove"),
                     on_click=lambda _e, n=name, p=path: self._remove_partition(n, p),
-                    style=ft.ButtonStyle(color=ERROR),
+                    style=m3_button_style("text", text_color=ERROR),
                 ),
             ]
 
@@ -555,8 +556,8 @@ class DashboardView(BaseView):
                 ft.Container(
                     bgcolor=CARD_ALT if is_current else SURFACE,
                     border=ft.Border.all(1, ACCENT if is_current else BORDER),
-                    border_radius=8,
-                    padding=10,
+                    border_radius=20,
+                    padding=12,
                     content=ft.Row(
                         [
                             ft.Row(
@@ -637,7 +638,7 @@ class DashboardView(BaseView):
         ]
 
         advanced = ft.ExpansionTile(
-            title=ft.Text(t("dashboard.advanced"), color=TEXT, size=12, weight=ft.FontWeight.BOLD),
+            title=section_title(t("dashboard.advanced"), size=16),
             controls=[
                 card(
                     ft.Column(

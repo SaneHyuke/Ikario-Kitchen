@@ -6,7 +6,7 @@ from typing import Callable, List, Optional, Tuple
 import flet as ft
 
 from ui.state import AppState
-from ui.theme import ACCENT, BORDER, CARD
+from ui.theme import PRIMARY_CONTAINER, SURFACE_CONTAINER_HIGH
 
 
 class Sidebar(ft.NavigationRail):
@@ -58,8 +58,8 @@ class Sidebar(ft.NavigationRail):
             "min_width": 96,
             "min_extended_width": 220,
             "extended": False,
-            "bgcolor": "#181818",
-            "indicator_color": "#11394A",
+            "bgcolor": SURFACE_CONTAINER_HIGH,
+            "indicator_color": PRIMARY_CONTAINER,
             "leading": self.project_selector,
             "on_change": self._rail_changed,
         }

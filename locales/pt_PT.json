@@ -395,5 +395,11 @@
   "modern.load_firmware": "Carregar Firmware",
   "modern.start_process": "Iniciar Processo",
   "modern.save_project": "Guardar Projeto",
-  "modern.no_images": "Nenhuma imagem carregada no projeto ativo."
+  "modern.no_images": "Nenhuma imagem carregada no projeto ativo.",
+  "m3.filter_all": "Todos",
+  "m3.filter_info": "Info",
+  "m3.filter_warn": "Aviso",
+  "m3.filter_error": "Erro",
+  "m3.live": "EM DIRETO",
+  "m3.expand_console": "Expandir/recolher consola"
 }

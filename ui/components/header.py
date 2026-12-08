@@ -1,8 +1,9 @@
-"""Cabeçalho HUD horizontal: logo, projeto, abas e ações rápidas.
+"""Cabeçalho Material 3 Expressive: logo tonal, projeto, pills e ações rápidas.
 
-Substitui a NavigationRail pesada por uma barra superior limpa com quatro
-abas (Dashboard / Firmware / Mods / Settings). As views antigas continuam
-acessíveis como sub-abas dentro de Firmware e Mods (ver ``GROUP_VIEWS``).
+Substitui a NavigationRail pesada por uma barra superior com quatro abas em
+formato de pill/chip (Dashboard / Firmware / Mods / Settings). As views antigas
+continuam acessíveis como sub-abas dentro de Firmware e Mods
+(ver ``GROUP_VIEWS``).
 """
 from __future__ import annotations
 
@@ -14,19 +15,25 @@ import flet as ft
 from core.config import APP_NAME, VERSION, get_platform_key
 from ui.state import AppState
 from ui.theme import (
-    ACCENT,
-    ACCENT_DIM,
     BORDER,
     CARD_ALT,
     ERROR,
     MUTED,
-    ON_ACCENT,
+    ON_ERROR,
+    PRIMARY,
+    PRIMARY_CONTAINER,
+    RADIUS_PILL,
+    SECONDARY,
     SUCCESS,
-    SURFACE,
+    SURFACE_CONTAINER_HIGH,
     TEXT,
+    TERTIARY,
     TRANSPARENT,
     WARNING,
-    glow_dot,
+    input_field,
+    m3_button_style,
+    status_badge,
+    tonal_icon_box,
 )
 
 # Grupos de navegação: aba superior -> views existentes.
@@ -100,16 +107,11 @@ def close_dialog(state: AppState, dialog: ft.AlertDialog) -> None:
 
 def new_project_dialog(state: AppState) -> ft.AlertDialog:
     t = state.t
-    name_field = ft.TextField(
-        label=t("header.project_name"),
+    name_field = input_field(
+        t("header.project_name"),
         hint_text=t("header.new_project_hint"),
         autofocus=True,
         width=340,
-        color=TEXT,
-        filled=True,
-        fill_color=CARD_ALT,
-        border_color=BORDER,
-        focused_border_color=ACCENT,
     )
 
     # Forward declaration: the dialog is referenced by the button callbacks below.
@@ -138,24 +140,27 @@ def new_project_dialog(state: AppState) -> ft.AlertDialog:
 
     dialog = ft.AlertDialog(
         modal=True,
-        bgcolor=SURFACE,
+        bgcolor=SURFACE_CONTAINER_HIGH,
         alignment=ft.Alignment(0, -0.2),
-        title=ft.Text(t("header.new_project_title"), color=TEXT, weight=ft.FontWeight.BOLD),
+        title=ft.Text(
+            t("header.new_project_title"), color=TEXT, size=22, weight=ft.FontWeight.BOLD
+        ),
         content=ft.Column(
             [
-                ft.Text(t("header.new_project_hint"), size=11, color=MUTED),
+                ft.Text(t("header.new_project_hint"), size=12, color=MUTED),
                 name_field,
             ],
-            spacing=8,
+            spacing=10,
             tight=True,
         ),
         actions=[
-            ft.TextButton(t("common.cancel"), on_click=cancel),
+            ft.TextButton(
+                t("common.cancel"), on_click=cancel, style=m3_button_style("text")
+            ),
             ft.Button(
                 content=t("common.create"),
                 icon=ft.Icons.ADD,
-                bgcolor=ACCENT,
-                color=ON_ACCENT,
+                style=m3_button_style("filled"),
                 on_click=create,
             ),
         ],
@@ -202,7 +207,7 @@ class HeaderBar(ft.Container):
             filled=True,
             fill_color=CARD_ALT,
             border_color=BORDER,
-            focused_border_color=ACCENT,
+            focused_border_color=PRIMARY,
             on_select=self._project_selected,
         )
         state.header_project_selector = self.project_selector
@@ -220,7 +225,7 @@ class HeaderBar(ft.Container):
             filled=True,
             fill_color=CARD_ALT,
             border_color=BORDER,
-            focused_border_color=ACCENT,
+            focused_border_color=PRIMARY,
             on_select=lambda e: on_language_change(e.control.value) if on_language_change and e.control.value else None,
         )
 
@@ -235,18 +240,20 @@ class HeaderBar(ft.Container):
             filled=True,
             fill_color=CARD_ALT,
             border_color=BORDER,
-            focused_border_color=ACCENT,
+            focused_border_color=PRIMARY,
             on_select=lambda e: setattr(state, "slot", e.control.value or "auto"),
         )
 
+        # Badge de logs como chip tonal M3.
         self.logs_badge = ft.Container(
-            content=ft.Text("", size=9, color="#FFFFFF", weight=ft.FontWeight.BOLD),
+            content=ft.Text("", size=10, color=ON_ERROR, weight=ft.FontWeight.BOLD),
             bgcolor=ERROR,
-            border_radius=8,
-            width=18,
-            height=18,
+            border_radius=RADIUS_PILL,
+            width=20,
+            height=20,
             alignment=ft.Alignment(0, 0),
             visible=False,
+            animate_scale=150,
         )
         self.logs_button = ft.IconButton(
             icon=ft.Icons.NOTIFICATIONS_NONE,
@@ -262,7 +269,7 @@ class HeaderBar(ft.Container):
 
         self.inspector_button = ft.IconButton(
             icon=ft.Icons.VIEW_SIDEBAR_OUTLINED,
-            icon_color=ACCENT,
+            icon_color=PRIMARY,
             tooltip=self.t("header.inspector"),
             on_click=lambda _e: on_toggle_inspector() if on_toggle_inspector else None,
         )
@@ -270,35 +277,25 @@ class HeaderBar(ft.Container):
         quick = ft.Button(
             content=self.t("header.quick_action"),
             icon=ft.Icons.PLAY_ARROW,
-            bgcolor=ACCENT,
-            color=ON_ACCENT,
+            style=m3_button_style("filled"),
             on_click=lambda _e: self._quick_clicked(),
         )
 
         ok_count, total_count = state.binary_counts()
         binaries_color = SUCCESS if ok_count == total_count else WARNING
-        health = ft.Container(
-            content=ft.Row(
-                [
-                    glow_dot(binaries_color, 6),
-                    ft.Text(f"{ok_count}/{total_count}", size=11, color=binaries_color),
-                ],
-                spacing=6,
-                tight=True,
-            ),
-            bgcolor=CARD_ALT,
-            border=ft.Border.all(1, BORDER),
-            border_radius=14,
-            padding=ft.Padding.symmetric(horizontal=9, vertical=4),
-        )
+        health = status_badge(f"{ok_count}/{total_count}", binaries_color)
 
         left = ft.Row(
             [
                 self._logo(),
                 ft.Column(
                     [
-                        ft.Text(APP_NAME, size=16, weight=ft.FontWeight.BOLD, color=TEXT),
-                        ft.Text(f"{self.t('header.subtitle')} · v{VERSION}", size=9, color=MUTED),
+                        ft.Text(APP_NAME, size=19, weight=ft.FontWeight.BOLD, color=TEXT),
+                        ft.Text(
+                            f"{self.t('header.subtitle')} · v{VERSION}",
+                            size=10,
+                            color=SECONDARY,
+                        ),
                     ],
                     spacing=0,
                     tight=True,
@@ -307,8 +304,7 @@ class HeaderBar(ft.Container):
                 ft.Button(
                     content=self.t("header.new_project"),
                     icon=ft.Icons.ADD,
-                    bgcolor=ACCENT_DIM,
-                    color=ACCENT,
+                    style=m3_button_style("tonal"),
                     on_click=lambda _e: show_dialog(state, new_project_dialog(state)),
                 ),
             ],
@@ -335,20 +331,21 @@ class HeaderBar(ft.Container):
         tabs = ft.Row(self._tabs(), spacing=0, wrap=True)
 
         super().__init__(
-            bgcolor=SURFACE,
+            bgcolor=SURFACE_CONTAINER_HIGH,
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
-            padding=ft.Padding.symmetric(horizontal=16, vertical=6),
+            border_radius=ft.BorderRadius.only(bottom_left=28, bottom_right=28),
+            padding=ft.Padding.symmetric(horizontal=18, vertical=10),
             content=ft.Column(
                 [
                     ft.Row(
                         [left, right],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         wrap=True,
-                        spacing=10,
+                        spacing=12,
                     ),
                     tabs,
                 ],
-                spacing=6,
+                spacing=8,
             ),
         )
         self.select(state.current_view)
@@ -356,57 +353,45 @@ class HeaderBar(ft.Container):
 
     # ---------------- controlos ----------------
     def _logo(self) -> ft.Container:
-        """Logo geométrica ciano (losango dentro de um quadrado)."""
-        return ft.Container(
-            width=30,
-            height=30,
-            border=ft.Border.all(2, ACCENT),
-            border_radius=5,
-            bgcolor=ACCENT_DIM,
-            alignment=ft.Alignment(0, 0),
-            content=ft.Container(
-                width=10,
-                height=10,
-                bgcolor=ACCENT,
-                border_radius=2,
-                shadow=ft.BoxShadow(blur_radius=8, color=ACCENT),
-            ),
+        """Logo geométrica em container tonal rosa/lilás."""
+        return tonal_icon_box(
+            ft.Icons.AUTO_AWESOME,
+            color=TERTIARY,
+            container_color=PRIMARY_CONTAINER,
+            size=38,
+            icon_size=22,
             tooltip=APP_NAME,
         )
 
     def _tabs(self) -> List[ft.Control]:
+        """Abas em pills M3: indicador tonal forte substitui a linha fina."""
         controls: List[ft.Control] = []
         for key, label_key, icon in TABS:
             selected = key == self.active_group
-            color = ACCENT if selected else MUTED
-            indicator = ft.Container(
-                height=2,
-                bgcolor=ACCENT if selected else TRANSPARENT,
-            )
+            color = PRIMARY if selected else MUTED
             label = ft.Text(
-                self.t(label_key),
+                self.t(label_key).upper(),
                 size=12,
                 color=color,
                 weight=ft.FontWeight.BOLD if selected else ft.FontWeight.NORMAL,
             )
-            icon_control = ft.Icon(icon, color=color, size=15)
-            self.tab_indicators[key] = indicator
+            icon_control = ft.Icon(icon, color=color, size=17)
+            pill = ft.Container(
+                content=ft.Row([icon_control, label], spacing=8, tight=True),
+                padding=ft.Padding.symmetric(horizontal=18, vertical=9),
+                border_radius=RADIUS_PILL,
+                bgcolor=PRIMARY_CONTAINER if selected else TRANSPARENT,
+                border=ft.Border.all(1, PRIMARY if selected else TRANSPARENT),
+                ink=True,
+                animate_opacity=160,
+                animate_scale=140,
+                on_click=lambda _e, k=key: self.on_navigate(k),
+            )
+            # ``tab_indicators`` mantém o nome antigo, agora apontando para a pill.
+            self.tab_indicators[key] = pill
             self.tab_labels[key] = label
             self.tab_icons[key] = icon_control
-            controls.append(
-                ft.Container(
-                    content=ft.Column(
-                        [
-                            ft.Row([icon_control, label], spacing=7, tight=True),
-                            indicator,
-                        ],
-                        spacing=4,
-                        tight=True,
-                    ),
-                    padding=ft.Padding.symmetric(horizontal=14, vertical=4),
-                    on_click=lambda _e, k=key: self.on_navigate(k),
-                )
-            )
+            controls.append(pill)
         return controls
 
     # ---------------- eventos ----------------
@@ -430,16 +415,17 @@ class HeaderBar(ft.Container):
 
     # ---------------- sincronização ----------------
     def select(self, view_key: str) -> None:
-        """Atualiza o indicador da aba superior para ``view_key``."""
+        """Atualiza a pill ativa da aba superior para ``view_key``."""
         self.active_group = group_for(view_key)
-        for key, indicator in self.tab_indicators.items():
+        for key, pill in self.tab_indicators.items():
             active = key == self.active_group
-            indicator.bgcolor = ACCENT if active else TRANSPARENT
+            pill.bgcolor = PRIMARY_CONTAINER if active else TRANSPARENT
+            pill.border = ft.Border.all(1, PRIMARY if active else TRANSPARENT)
             label = self.tab_labels[key]
-            label.color = ACCENT if active else MUTED
+            label.color = PRIMARY if active else MUTED
             label.weight = ft.FontWeight.BOLD if active else ft.FontWeight.NORMAL
             icon = self.tab_icons[key]
-            icon.color = ACCENT if active else MUTED
+            icon.color = PRIMARY if active else MUTED
         self._safe_update()
 
     def refresh_badge(self, count: Optional[int] = None) -> None:

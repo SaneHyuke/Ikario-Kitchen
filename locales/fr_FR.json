@@ -395,5 +395,11 @@
   "modern.load_firmware": "Charger le firmware",
   "modern.start_process": "Démarrer le processus",
   "modern.save_project": "Enregistrer le projet",
-  "modern.no_images": "Aucune image chargée dans le projet actif."
+  "modern.no_images": "Aucune image chargée dans le projet actif.",
+  "m3.filter_all": "Tout",
+  "m3.filter_info": "Info",
+  "m3.filter_warn": "Avert.",
+  "m3.filter_error": "Erreur",
+  "m3.live": "EN DIRECT",
+  "m3.expand_console": "Développer/réduire la console"
 }
