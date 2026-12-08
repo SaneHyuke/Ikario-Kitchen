@@ -275,3 +275,15 @@ def data_grid(
     }
     options.update(kwargs)
     return ft.DataTable(**options)
+
+# Digital Ocean / shadcn-like modern palette (dashboard v2)
+MODERN_BG = "#0A0A10"
+MODERN_SURFACE = "#151522"
+MODERN_CARD = "#1C1C2E"
+MODERN_BORDER = "#2A2A3C"
+MODERN_PRIMARY = "#00D4FF"
+MODERN_SUCCESS = "#00FF94"
+MODERN_WARNING = "#FFC107"
+MODERN_ERROR = "#FF5252"
+MODERN_TEXT = "#E8E8F0"
+MODERN_TEXT_SECONDARY = "#9494A8"

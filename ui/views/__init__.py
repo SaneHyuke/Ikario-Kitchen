@@ -5,6 +5,7 @@ from ui.views.build_view import BuildView
 from ui.views.dashboard_view import DashboardView
 from ui.views.extractor_view import ExtractorView
 from ui.views.firmware_view import FirmwareView
+from ui.views.modern_dashboard_view import ModernDashboardView
 from ui.views.mods_view import ModsView
 from ui.views.patching_view import PatchingView
 from ui.views.partitions_view import PartitionsView, SuperView
@@ -14,6 +15,7 @@ from ui.views.tweaks_view import TweaksView
 __all__ = [
     "BaseView",
     "DashboardView",
+    "ModernDashboardView",
     "FirmwareView",
     "ModsView",
     "ExtractorView",

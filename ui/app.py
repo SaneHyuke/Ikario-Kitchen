@@ -25,6 +25,7 @@ from ui.views import (
     ExtractorView,
     FirmwareView,
     ModsView,
+    ModernDashboardView,
     PatchingView,
     PartitionsView,
     SettingsView,
@@ -128,7 +129,8 @@ class IkarioApp:
 
         # Views "folha" (core) continuam intactas; grupos apenas as agrupam.
         leaf_views: Dict[str, object] = {
-            "dashboard": DashboardView(self.state),
+            "dashboard": ModernDashboardView(self.state),
+            "workspace": DashboardView(self.state),
             "extractor": ExtractorView(self.state),
             "partitions": PartitionsView(self.state),
             "super": SuperView(self.state),

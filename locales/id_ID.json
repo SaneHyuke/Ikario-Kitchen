@@ -382,5 +382,18 @@
   "log.title_drawer": "Log sistem",
   "log.close": "Tutup",
   "log.expand": "Buka log",
-  "log.collapse": "Tutup log"
+  "log.collapse": "Tutup log",
+  "modern.console": "Konsol Output",
+  "modern.status": "Status",
+  "modern.ready": "Siap",
+  "modern.firmware": "Firmware",
+  "modern.partitions": "Partisi",
+  "modern.free": "Bebas",
+  "modern.no_project": "Tanpa proyek",
+  "modern.firmware_partitions": "Partisi Firmware",
+  "modern.progress": "Progres",
+  "modern.load_firmware": "Muat Firmware",
+  "modern.start_process": "Mulai Proses",
+  "modern.save_project": "Simpan Proyek",
+  "modern.no_images": "Tidak ada gambar dimuat di proyek aktif."
 }

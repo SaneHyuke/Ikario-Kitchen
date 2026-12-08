@@ -382,5 +382,18 @@
   "log.title_drawer": "Системные журналы",
   "log.close": "Закрыть",
   "log.expand": "Развернуть журналы",
-  "log.collapse": "Свернуть журналы"
+  "log.collapse": "Свернуть журналы",
+  "modern.console": "Консоль вывода",
+  "modern.status": "Статус",
+  "modern.ready": "Готово",
+  "modern.firmware": "Прошивка",
+  "modern.partitions": "Разделы",
+  "modern.free": "Свободно",
+  "modern.no_project": "Нет проекта",
+  "modern.firmware_partitions": "Разделы прошивки",
+  "modern.progress": "Прогресс",
+  "modern.load_firmware": "Загрузить прошивку",
+  "modern.start_process": "Начать процесс",
+  "modern.save_project": "Сохранить проект",
+  "modern.no_images": "В активном проекте нет загруженных образов."
 }

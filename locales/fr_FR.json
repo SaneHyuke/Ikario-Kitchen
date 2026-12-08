@@ -382,5 +382,18 @@
   "log.title_drawer": "Journaux système",
   "log.close": "Fermer",
   "log.expand": "Afficher les journaux",
-  "log.collapse": "Masquer les journaux"
+  "log.collapse": "Masquer les journaux",
+  "modern.console": "Console de sortie",
+  "modern.status": "Statut",
+  "modern.ready": "Prêt",
+  "modern.firmware": "Firmware",
+  "modern.partitions": "Partitions",
+  "modern.free": "Libre",
+  "modern.no_project": "Aucun projet",
+  "modern.firmware_partitions": "Partitions du firmware",
+  "modern.progress": "Progression",
+  "modern.load_firmware": "Charger le firmware",
+  "modern.start_process": "Démarrer le processus",
+  "modern.save_project": "Enregistrer le projet",
+  "modern.no_images": "Aucune image chargée dans le projet actif."
 }

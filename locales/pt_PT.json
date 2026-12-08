@@ -382,5 +382,18 @@
   "log.title_drawer": "Logs do sistema",
   "log.close": "Fechar",
   "log.expand": "Expandir logs",
-  "log.collapse": "Recolher logs"
+  "log.collapse": "Recolher logs",
+  "modern.console": "Consola de Saída",
+  "modern.status": "Estado",
+  "modern.ready": "Pronto",
+  "modern.firmware": "Firmware",
+  "modern.partitions": "Partições",
+  "modern.free": "Livre",
+  "modern.no_project": "Sem projeto",
+  "modern.firmware_partitions": "Partições do Firmware",
+  "modern.progress": "Progresso",
+  "modern.load_firmware": "Carregar Firmware",
+  "modern.start_process": "Iniciar Processo",
+  "modern.save_project": "Guardar Projeto",
+  "modern.no_images": "Nenhuma imagem carregada no projeto ativo."
 }
