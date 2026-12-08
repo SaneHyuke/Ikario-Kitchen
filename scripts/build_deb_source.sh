@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-0.1.0}"
+VERSION="${1:-26}"
 ARCH="all"
 PKG_NAME="ikario-kitchen"
 DIST_DIR="dist"

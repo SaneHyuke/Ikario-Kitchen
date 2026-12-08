@@ -6,7 +6,11 @@ from pathlib import Path
 
 APP_NAME = "Ikario Kitchen"
 APP_ID = "com.ikario.kitchen"
-VERSION = "0.1.0"
+from datetime import date
+
+# Year-based version: v26 in 2026, v27 in 2027, ...
+YEAR = date.today().year
+VERSION = str(YEAR % 100)
 
 # Root is the repository/app directory (where main.py lives)
 ROOT_DIR = Path(__file__).resolve().parent.parent
