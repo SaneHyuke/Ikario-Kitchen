@@ -110,7 +110,20 @@ class IkarioMainWindow(QMainWindow):
         super().__init__()
         self.state = QtAppState()
         self.setWindowTitle(f"{APP_NAME} v{VERSION}")
-        self.resize(1360, 900)
+        # Fit the window to the available screen (1366x768 laptops would clip
+        # a fixed 1360x900 window).
+        try:
+            screen = QApplication.primaryScreen()
+            available = screen.availableGeometry() if screen else None
+        except Exception:
+            available = None
+        if available is not None:
+            self.resize(
+                min(1360, max(760, available.width() - 40)),
+                min(900, max(560, available.height() - 40)),
+            )
+        else:
+            self.resize(1360, 900)
         self.setMinimumSize(760, 560)
         self._inspector_pref = True
         self._updating_projects = False
@@ -120,7 +133,22 @@ class IkarioMainWindow(QMainWindow):
         self._build_ui()
         self._connect_state()
         self.state.refresh_projects()
+        self._log_startup()
         self.show_group("start")
+
+    def _log_startup(self) -> None:
+        """Registra no console as informações úteis de inicialização."""
+        log = self.state.logger
+        log.info(f"Ikario Kitchen v{VERSION} iniciado")
+        log.info(f"Plataforma: {sys.platform} | Python {sys.version.split()[0]}")
+        log.info(f"Projetos encontrados: {len(self.state.projects)}")
+        try:
+            ok, total = self.state.binary_counts()
+            log.info(f"Binários disponíveis: {ok}/{total}")
+        except Exception:
+            pass
+        if self.state.current_project:
+            log.info(f"Projeto ativo: {self.state.current_project.name}")
 
     # =================================================================
     # Construction

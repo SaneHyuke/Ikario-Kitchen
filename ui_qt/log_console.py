@@ -159,7 +159,14 @@ class LogConsole(QFrame):
         if not path:
             return
         try:
-            Path(path).write_text("\n".join(text for _level, text in self.entries) + "\n", encoding="utf-8")
+            from datetime import datetime
+
+            lines = list(self.state.logs)
+            if not lines:
+                lines = [text for _level, text in self.entries]
+            header = f"Ikario Kitchen - Log exportado em {datetime.now():%Y-%m-%d %H:%M:%S}"
+            body = "\n".join(lines) if lines else "(nenhuma linha registrada)"
+            Path(path).write_text(header + "\n" + body + "\n", encoding="utf-8")
             self.state.toast(self.state.t("log.exported"))
         except Exception as exc:
             self.state.toast(str(exc))
