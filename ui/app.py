@@ -1,4 +1,9 @@
-"""Orquestração do shell Flet: header + sidebar + views + console de logs."""
+"""Shell Flet 1.1.4: header horizontal + conteúdo + console + inspector.
+
+A sidebar antiga não faz parte do shell (mantida apenas para compatibilidade de
+imports). Toda a navegação passa pelas abas superiores e sub-abas dos grupos
+Firmware/Mods, sem perder acesso às views do core.
+"""
 from __future__ import annotations
 
 import logging
@@ -7,17 +12,19 @@ from typing import Dict
 import flet as ft
 
 from core.config import APP_NAME, VERSION, ensure_app_dirs
-from ui.components.header import build_header
+from ui.components.header import build_header, normalize_view
 from ui.components.log_console import LogConsole
 from ui.components.project_inspector import ProjectInspector
-from ui.components.sidebar import Sidebar
+from ui.components.sidebar import Sidebar  # mantido para compatibilidade de imports
 from ui.state import AppState
-from ui.theme import ACCENT, BORDER, BG, MUTED
+from ui.theme import ACCENT, BG, BORDER, CONSOLE, MUTED
 from ui.views import (
     BootView,
     BuildView,
     DashboardView,
     ExtractorView,
+    FirmwareView,
+    ModsView,
     PatchingView,
     PartitionsView,
     SettingsView,
@@ -32,11 +39,13 @@ class IkarioApp:
     def __init__(self, page: ft.Page):
         self.page = page
         self.state = AppState(page=page)
+        self.header = None
         self.log_console: LogConsole | None = None
-        self.sidebar: Sidebar | None = None
+        self.sidebar: Sidebar | None = None  # desabilitada no shell HUD
         self.inspector: ProjectInspector | None = None
         self.inspector_visible: bool | None = None
         self.inspector_collapsed: bool = False
+        self.console_expanded: bool = False
         self.views: Dict[str, object] = {}
 
         self.page.title = f"{APP_NAME} v{VERSION}"
@@ -44,12 +53,12 @@ class IkarioApp:
         self.page.bgcolor = BG
         self.page.padding = 0
         try:
-            self.page.window.min_width = 1100
-            self.page.window.min_height = 720
+            self.page.window.min_width = 1024
+            self.page.window.min_height = 680
         except Exception:
             try:
-                self.page.window_min_width = 1100
-                self.page.window_min_height = 720
+                self.page.window_min_width = 1024
+                self.page.window_min_height = 680
             except Exception:
                 pass
 
@@ -75,30 +84,27 @@ class IkarioApp:
         except Exception:
             pass
 
+        # Badge de logs do header acompanha o logger do core.
+        self.state.add_log_listener(self._on_log_badge)
+
         self.state.refresh_projects()
         self._build_shell()
 
     # ---------------- shell ----------------
     def _build_shell(self) -> None:
         if self.log_console is not None:
+            self.console_expanded = self.log_console.expanded
             self.log_console.dispose()
         if self.inspector is not None:
             self.inspector_collapsed = self.inspector.collapsed
 
-        self.content_area = ft.Container(expand=True, padding=ft.Padding.all(16))
-        self.status_text = ft.Text(self.state.status_text, size=12, color=MUTED)
-        self.progress_bar = ft.ProgressBar(width=180, value=self.state.progress, color=ACCENT)
+        self.content_area = ft.Container(expand=True, padding=ft.Padding.all(12), bgcolor=BG)
+        self.status_text = ft.Text(self.state.status_text, size=11, color=MUTED)
+        self.progress_bar = ft.ProgressBar(width=140, value=self.state.progress, color=ACCENT, bgcolor=BORDER)
         self.state.status_control = self.status_text
         self.state.progress_control = self.progress_bar
 
-        self.sidebar = Sidebar(
-            self.state,
-            on_change=self.show_view,
-            on_project=self._project_changed,
-        )
-        self.state.sidebar = self.sidebar
-
-        self.inspector = ProjectInspector(self.state)
+        self.inspector = ProjectInspector(self.state, width=300)
         if self.inspector_visible is None:
             try:
                 self.inspector_visible = (self.page.width or 1100) >= 1100
@@ -108,14 +114,20 @@ class IkarioApp:
         if self.inspector_collapsed and not self.inspector.collapsed:
             self.inspector.toggle()
 
-        header = build_header(
+        self.header = build_header(
             self.state,
             on_language_change=self.change_locale,
             on_toggle_inspector=self._toggle_inspector,
+            on_logs_toggle=self._toggle_logs,
+            on_navigate=self.show_view,
+            on_quick_action=lambda: self.show_view("build"),
         )
-        self.log_console = LogConsole(self.state)
+        self.header.refresh_badge()
 
-        self.views = {
+        self.log_console = LogConsole(self.state, expanded=self.console_expanded)
+
+        # Views "folha" (core) continuam intactas; grupos apenas as agrupam.
+        leaf_views: Dict[str, object] = {
             "dashboard": DashboardView(self.state),
             "extractor": ExtractorView(self.state),
             "partitions": PartitionsView(self.state),
@@ -126,36 +138,40 @@ class IkarioApp:
             "build": BuildView(self.state),
             "settings": SettingsView(self.state),
         }
+        self.views = {
+            **leaf_views,
+            "firmware": FirmwareView(self.state, leaf_views),
+            "mods": ModsView(self.state, leaf_views),
+        }
 
         self.inspector_divider = ft.VerticalDivider(width=1, color=BORDER, visible=self.inspector_visible)
         body = ft.Row(
-            [
-                self.sidebar,
-                ft.VerticalDivider(width=1, color=BORDER),
-                self.content_area,
-                self.inspector_divider,
-                self.inspector.container,
-            ],
+            [self.content_area, self.inspector_divider, self.inspector.container],
             expand=True,
             spacing=0,
         )
         footer = ft.Container(
-            bgcolor="#161616",
-            border=ft.Border.all(1, BORDER),
-            padding=ft.Padding.symmetric(horizontal=16, vertical=5),
+            bgcolor=CONSOLE,
+            border=ft.Border(top=ft.BorderSide(1, BORDER)),
+            padding=ft.Padding.symmetric(horizontal=16, vertical=4),
             content=ft.Row(
                 [self.status_text, self.progress_bar],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                spacing=10,
             ),
         )
 
-        root = ft.Column([header, body, self.log_console.container, footer], expand=True, spacing=0)
+        root = ft.Column(
+            [self.header, body, self.log_console.container, footer],
+            expand=True,
+            spacing=0,
+        )
         try:
             self.page.controls.clear()
         except Exception:
             pass
         self.page.add(root)
-        self.sidebar.select(self.state.current_view)
+        self.header.select(self.state.current_view)
         self._rebuild_content()
 
     def _rebuild_content(self) -> None:
@@ -173,39 +189,35 @@ class IkarioApp:
 
     # ---------------- navegação ----------------
     def show_view(self, key: str) -> None:
+        key = normalize_view(key)
         if key not in self.views:
             return
         self.state.current_view = key
-        if self.sidebar is not None:
-            self.sidebar.select(key)
+        if self.header is not None:
+            self.header.select(key)
         self._rebuild_content()
+
+    def _on_nav(self, e) -> None:
+        """Compatibilidade com navigators antigos baseados em selected_index."""
+        index = e.control.selected_index
+        keys = ["dashboard", "firmware", "mods", "settings"]
+        if 0 <= index < len(keys):
+            self.show_view(keys[index])
 
     # ---------------- projetos / inspector ----------------
     def _projects_changed(self) -> None:
-        """Um único ponto de sincronização de projeto para todos os controles."""
+        """Único ponto de sincronização de projeto para todos os controles."""
         state = self.state
         state.refresh_projects()
 
-        selector = state.header_project_selector
-        if selector is not None:
-            names = [p.name for p in state.projects]
-            selector.options = [ft.dropdown.Option(name) for name in names]
-            current = state.current_project.name if state.current_project else None
-            selector.value = current if current in names else (names[0] if names else None)
-            try:
-                selector.update()
-            except Exception:
-                pass
-
-        if self.sidebar is not None:
-            self.sidebar.refresh_projects()
+        if self.header is not None:
+            self.header.refresh_projects()
         if state.inspector is not None:
             state.inspector.refresh()
         self._rebuild_content()
         state.safe_update()
 
     def _project_changed(self, name: str) -> None:
-        # A sidebar já trocou o projeto; propaga para header/inspector/views.
         self.state.select_project(name)
 
     def _toggle_inspector(self) -> None:
@@ -217,6 +229,20 @@ class IkarioApp:
         if divider is not None:
             divider.visible = self.inspector_visible
         self.state.safe_update()
+
+    def _toggle_logs(self) -> None:
+        """Desktop: expande o painel inferior. Mobile: abre a gaveta escura."""
+        if self.log_console is None:
+            return
+        width = getattr(self.page, "width", None) or 0
+        if width and width < 900:
+            self.log_console.open_drawer()
+        else:
+            self.log_console.toggle()
+
+    def _on_log_badge(self, _line: str) -> None:
+        if self.header is not None:
+            self.header.refresh_badge(self.state.unread_logs)
 
     def _on_resize(self, e) -> None:
         """Em telas estreitas o inspector sai do shell e vira drawer via header."""
@@ -234,12 +260,6 @@ class IkarioApp:
             divider.visible = should_show
         self.state.safe_update()
 
-    def _on_nav(self, e) -> None:
-        index = e.control.selected_index
-        keys = list(self.views.keys())
-        if 0 <= index < len(keys):
-            self.show_view(keys[index])
-
     def change_locale(self, locale: str) -> None:
         if not locale:
             return
@@ -251,8 +271,8 @@ class IkarioApp:
         current = self.state.current_view
         self._build_shell()
         self.state.refresh_projects()
-        if self.sidebar is not None:
-            self.sidebar.refresh_projects()
+        if self.header is not None:
+            self.header.refresh_projects()
         self.show_view(current)
         self.state.safe_update()
         self.state.toast(f"{self.state.t('settings.language')}: {locale}")

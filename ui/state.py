@@ -8,6 +8,8 @@ from typing import Callable, Deque, Dict, List, Optional
 
 import flet as ft
 
+from ui.theme import ACCENT, SURFACE
+
 from core import samsung_csc
 from core.android_bridge import get_storage_status, request_android_storage_permission_note
 from core.binary_manager import BinaryManager
@@ -51,6 +53,7 @@ class AppState:
         self.current_project: Optional[Project] = None
         self.current_view: str = "dashboard"
         self.logs: Deque[str] = deque(maxlen=2000)
+        self.unread_logs: int = 0
         self.progress: float = 0.0
         self.status_text: str = "Pronto."
 
@@ -94,11 +97,17 @@ class AppState:
 
     def _on_log(self, line: str) -> None:
         self.logs.append(line)
+        if self.unread_logs < 99:
+            self.unread_logs += 1
         for listener in list(self._log_listeners):
             try:
                 listener(line)
             except Exception:
                 pass
+
+    def mark_logs_read(self) -> None:
+        """Zera o contador de logs não lidos exibido no badge do header."""
+        self.unread_logs = 0
 
     def log_line(self, line: str, level: int = logging.INFO) -> None:
         """Registra uma linha no console de log (via logger do core)."""
@@ -142,7 +151,7 @@ class AppState:
     def toast(self, message: str) -> None:
         if self.page is None:
             return
-        snack = ft.SnackBar(ft.Text(message), bgcolor="#242424")
+        snack = ft.SnackBar(ft.Text(message, color="#FFFFFF"), bgcolor=SURFACE)
         # Flet 1.1.4 expõe page.open(); versões anteriores usam show_dialog/snack_bar.
         for method in ("open", "show_dialog"):
             try:

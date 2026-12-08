@@ -1,7 +1,12 @@
-"""Dashboard: resumo do workspace, dispositivo/kernel e gestão de projetos."""
+"""Dashboard HUD: cards de status e tabela de partições com ações reais.
+
+O funnel continua usando o core: ``Extractor`` para localizar imagens,
+``PartitionManager`` para extrair e ``Builder`` para empacotar o ZIP.
+"""
 from __future__ import annotations
 
 import logging
+import shutil
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -9,23 +14,28 @@ import flet as ft
 
 from core.config import get_platform_key
 from core.props import read_build_prop
-from ui.components.cards import metric_card, quick_action_card
+from ui.components.cards import quick_action_card
 from ui.theme import (
     ACCENT,
     BORDER,
     CARD_ALT,
+    ERROR,
     MUTED,
     SUCCESS,
+    SURFACE,
     TEXT,
     WARNING,
     card,
+    data_grid,
     divider,
+    glow_card,
     input_field,
     outlined_button,
     page_title,
     primary_button,
     scroll_column,
     section_title,
+    status_badge,
 )
 from ui.views.base_view import BaseView
 
@@ -72,20 +82,28 @@ def _first(props: Dict[str, str], *keys: str) -> str:
     return NA
 
 
-def _info_column(rows: List[Tuple[str, str]]) -> ft.Column:
-    """Coluna de rótulo/valor usada nos cards Device e Kernel."""
+def _human_size(num: float) -> str:
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if num < 1024:
+            return f"{num:.1f} {unit}" if unit != "B" else f"{int(num)} B"
+        num /= 1024
+    return f"{num:.1f} PB"
+
+
+def _info_column(rows: List[Tuple[str, str]], label_width: int = 92) -> ft.Column:
+    """Coluna de rótulo/valor usada nos cards."""
     return ft.Column(
         [
             ft.Row(
                 [
-                    ft.Text(label, size=11, color=MUTED, width=155),
-                    ft.Text(str(value), size=12, color=TEXT, expand=True, selectable=True),
+                    ft.Text(label, size=10, color=MUTED, width=label_width),
+                    ft.Text(str(value), size=11, color=TEXT, expand=True, selectable=True),
                 ],
-                spacing=8,
+                spacing=6,
             )
             for label, value in rows
         ],
-        spacing=7,
+        spacing=5,
         expand=True,
     )
 
@@ -93,73 +111,402 @@ def _info_column(rows: List[Tuple[str, str]]) -> ft.Column:
 class DashboardView(BaseView):
     view_key = "dashboard"
 
+    # ---------------- dados ----------------
+    def _partitions(self) -> List[Dict[str, object]]:
+        """Partições detectadas pelo core no projeto ativo."""
+        state = self.state
+        project = state.current_project
+        if project is None:
+            return []
+        try:
+            found: Dict[str, str] = state.extractor.find_known_partitions(project.work_dir)
+        except Exception:
+            found = {}
+        if not found:
+            try:
+                for image in state.extractor.list_images(project.work_dir)[:24]:
+                    name = Path(image).name
+                    for suffix in (".img.lz4", ".img", ".mbn", ".bin"):
+                        if name.lower().endswith(suffix):
+                            name = name[: -len(suffix)]
+                            break
+                    found.setdefault(name, image)
+            except Exception:
+                found = {}
+
+        rows: List[Dict[str, object]] = []
+        for name, raw_path in found.items():
+            path = str(raw_path)
+            try:
+                size = Path(path).stat().st_size
+            except Exception:
+                size = 0
+            fs = NA
+            try:
+                detected = state.partitions.detect_fs(path)
+                fs = str(detected).upper() if detected in ("erofs", "ext4", "f2fs") else str(detected or NA)
+            except Exception:
+                pass
+            output = project.work_dir / "extracted" / name
+            status = "extracted" if output.exists() else "detected"
+            rows.append({"name": name, "path": path, "fs": fs, "size": _human_size(size), "status": status})
+        return rows
+
+    def _firmware_info(self, props: Dict[str, str]) -> Tuple[str, str, str, str]:
+        """(arquivo, SoC, Android, formato) lidos do projeto e do core."""
+        state = self.state
+        project = state.current_project
+        source = (project.source_file if project else None) or ""
+        if not source and project:
+            try:
+                files = sorted(project.input_dir.iterdir()) if project.input_dir.exists() else []
+                source = str(files[0]) if files else ""
+            except Exception:
+                source = ""
+        firmware = Path(source).name if source else NA
+
+        release = _first(props, "ro.build.version.release", "ro.build.version.release_or_codename")
+        sdk = _first(props, "ro.build.version.sdk")
+        android = release if release == NA else (f"{release} (API {sdk})" if sdk != NA else release)
+        soc = _first(props, "ro.board.platform", "ro.hardware", "ro.product.board")
+        kind = NA
+        if source:
+            try:
+                kind = str(state.extractor.detect_type(Path(source))).upper()
+            except Exception:
+                kind = NA
+        return firmware, soc, android, kind
+
+    # ---------------- ações do funnel ----------------
+    def _extract_partition(self, name: str, path: str, fs: str = "") -> None:
+        state = self.state
+        project = state.current_project
+        if project is None:
+            state.toast(self.t("dashboard.no_projects"))
+            return
+        out_dir = project.work_dir / "extracted" / name
+        state.set_status(self.t("dashboard.partition_extracting"))
+        state.set_progress(0.1)
+        self.state.log_line(f"[..] {self.t('dashboard.partition_extracting')}: {name} -> {out_dir}")
+        detected_fs = fs.lower() if fs.lower() in ("erofs", "ext4", "f2fs") else None
+
+        def work():
+            return state.partitions.extract_partition(path, str(out_dir), fs=detected_fs)
+
+        def done(res, err):
+            state.set_progress(0.0 if err else 1.0)
+            if err:
+                state.log_line(f"[ERRO] {name}: {err}", logging.ERROR)
+                state.toast(str(err))
+            else:
+                state.log_line(f"[OK] {self.t('dashboard.action.extracted')}: {name}")
+                state.toast(f"{self.t('dashboard.action.extracted')}: {name}")
+            self.refresh()
+
+        self.run_bg(work, done=done)
+
+    def _clear_partition(self, name: str) -> None:
+        state = self.state
+        project = state.current_project
+        if project is None:
+            state.toast(self.t("dashboard.no_projects"))
+            return
+        target = project.work_dir / "extracted" / name
+        try:
+            resolved = target.resolve()
+            base = (project.work_dir / "extracted").resolve()
+            if base not in resolved.parents:
+                raise ValueError("Invalid extraction path")
+            if target.exists():
+                shutil.rmtree(target)
+            state.log_line(f"[OK] {self.t('dashboard.action.cleared')}: {name}")
+            state.toast(f"{self.t('dashboard.action.cleared')}: {name}")
+            self.refresh()
+        except Exception as exc:
+            state.log_line(str(exc), logging.ERROR)
+            state.toast(str(exc))
+
+    def _remove_partition(self, name: str, path: str) -> None:
+        state = self.state
+        project = state.current_project
+        if project is None:
+            state.toast(self.t("dashboard.no_projects"))
+            return
+        try:
+            target = Path(path).resolve()
+            base = project.work_dir.resolve()
+            if base not in target.parents or not target.exists():
+                raise ValueError("Partition is outside the active project")
+            target.unlink()
+            state.log_line(f"[OK] {self.t('dashboard.action.removed')}: {name}")
+            state.toast(f"{self.t('dashboard.action.removed')}: {name}")
+            self.refresh()
+        except Exception as exc:
+            state.log_line(str(exc), logging.ERROR)
+            state.toast(str(exc))
+
+    def _edit_partition(self, name: str, path: str) -> None:
+        self.state.selected_partition = path
+        self.state.log_line(f"[..] {self.t('dashboard.action.edit')}: {name}")
+        self.state.navigate("partitions")
+
+    def _start_kitchen(self) -> None:
+        """Executa o funnel real: imagens detectadas -> Builder -> ZIP."""
+        state = self.state
+        t = self.t
+        project = state.current_project
+        if project is None:
+            state.toast(t("dashboard.no_projects"))
+            return
+        images = [str(p.get("path", "")) for p in self._partitions() if p.get("path")]
+        if not images:
+            state.toast(t("dashboard.action.select_input"))
+            state.navigate("extractor")
+            return
+        output = str(project.output_dir / "IkarioROM-flashable.zip")
+        state.set_status(t("dashboard.kitchen_starting"))
+        state.set_progress(0.1)
+        state.log_line(f"[..] {t('dashboard.kitchen_starting')}: {len(images)} imagens -> {output}")
+
+        def work():
+            return state.builder.build_flashable_zip(output, images)
+
+        def done(res, err):
+            state.set_progress(0.0 if err else 1.0)
+            if err:
+                state.log_line(f"[ERRO] {t('dashboard.kitchen_failed')}: {err}", logging.ERROR)
+                state.toast(str(err))
+                state.set_status(t("dashboard.kitchen_failed"))
+            else:
+                message = f"{t('dashboard.kitchen_done')}: {res.get('output', output)}"
+                state.log_line(f"[OK] {message}")
+                state.toast(message)
+                state.set_status(t("dashboard.kitchen_done"))
+            state.safe_update()
+
+        self.run_bg(work, done=done)
+
+    # ---------------- view ----------------
     def build(self) -> ft.Control:
         t = self.t
         state = self.state
         state.refresh_projects()
-
-        name_field = input_field(t("dashboard.new_project"), width=340)
-        projects = list(state.projects)
-        current = state.current_project.name if state.current_project else t("header.project_none")
+        project = state.current_project
+        props = _read_props(project)
+        partitions = self._partitions()
         ok_count, total_count = state.binary_counts()
         platform = get_platform_key()
-        log_lines = len(state.logs)
+        firmware, soc, android, kind = self._firmware_info(props)
 
-        # Partições detectadas no projeto ativo.
-        found: Dict[str, str] = {}
-        if state.current_project:
+        # Espaço livre no disco do projeto (ou diretório home).
+        try:
+            usage = shutil.disk_usage(str(project.dir) if project else str(Path.home()))
+            free = _human_size(usage.free)
+        except Exception:
+            free = NA
+
+        mods_count = 0
+        if project and project.work_dir.exists():
             try:
-                found = state.extractor.find_known_partitions(state.current_project.work_dir)
+                mods_count = sum(1 for _ in project.work_dir.rglob("*.bak"))
             except Exception:
-                found = {}
+                mods_count = 0
+        profile = (project.notes if project else "") or t("dashboard.mods_profile_default")
 
-        props = _read_props(state.current_project)
-        release = _first(props, "ro.build.version.release", "ro.build.version.release_or_codename")
-        sdk = _first(props, "ro.build.version.sdk")
-        android = release if release == NA else (f"{release} (API {sdk})" if sdk != NA else release)
-        model = _first(props, "ro.product.model", "ro.product.system.model")
-        sku = _first(props, "ro.boot.product.hardware.sku", "ro.product.system.sku")
-        model_sku = model if sku == NA or sku == model else f"{model} · {sku}"
+        # ---------------- cards superiores ----------------
+        firmware_card = glow_card(
+            ft.Column(
+                [
+                    section_title(t("dashboard.card.firmware")),
+                    _info_column(
+                        [
+                            (t("dashboard.firmware_file"), firmware),
+                            (t("dashboard.device.soc"), soc),
+                            (t("dashboard.device.android"), android),
+                            (t("dashboard.firmware_format"), kind),
+                        ]
+                    ),
+                ],
+                spacing=6,
+                expand=True,
+            ),
+            glow=ACCENT,
+            width=260,
+        )
 
-        device_rows = [
-            (t("dashboard.device.name"), _first(props, "ro.product.name", "ro.product.system.name")),
-            (t("dashboard.device.model"), model_sku),
-            (t("dashboard.device.manufacturer"), _first(props, "ro.product.manufacturer", "ro.product.system.manufacturer")),
-            (t("dashboard.device.codename"), _first(props, "ro.product.device", "ro.product.system.device")),
-            (t("dashboard.device.soc"), _first(props, "ro.board.platform", "ro.hardware", "ro.product.board")),
-            (t("dashboard.device.android"), android),
-            (t("dashboard.device.security_patch"), _first(props, "ro.build.version.security_patch")),
-            (t("dashboard.device.build"), _first(props, "ro.build.display.id", "ro.build.id")),
-        ]
+        mods_card = glow_card(
+            ft.Column(
+                [
+                    section_title(t("dashboard.card.mods")),
+                    _info_column(
+                        [
+                            (t("dashboard.mods_profile"), profile),
+                            (t("dashboard.mods_count"), str(mods_count)),
+                            (t("dashboard.mods_modules"), f"{t('nav.tweaks')} · {t('nav.patching')}"),
+                        ]
+                    ),
+                ],
+                spacing=6,
+                expand=True,
+            ),
+            glow=SUCCESS,
+            width=260,
+        )
 
-        filesystems = set()
-        if state.current_project:
-            for image in state.extractor.list_images(state.current_project.work_dir)[:12]:
-                try:
-                    fs = state.partitions.detect_fs(image)
-                except Exception:
-                    continue
-                if fs in ("ext4", "f2fs", "erofs"):
-                    filesystems.add(fs)
-        compression = _first(props, "ro.build.compression", "ro.build.erofs.compression", "ro.build.fsys.comp")
-        secure = props.get("ro.secure", "").strip()
-        debuggable = props.get("ro.debuggable", "").strip()
-        if secure:
-            protection = ("Enforced" if secure == "1" else "Open")
-            if debuggable == "1":
-                protection += " (debuggable)"
-        else:
-            protection = NA
+        build_card = glow_card(
+            ft.Column(
+                [
+                    section_title(t("dashboard.card.build")),
+                    _info_column(
+                        [
+                            (t("dashboard.build_format"), "ZIP · TAR"),
+                            (t("dashboard.build_images"), str(len(partitions))),
+                            (
+                                t("dashboard.build_ready"),
+                                t("dashboard.build_ready_yes") if partitions else t("dashboard.build_ready_no"),
+                            ),
+                        ]
+                    ),
+                    primary_button(t("dashboard.start_kitchen"), self._start_kitchen, icon=ft.Icons.PLAY_ARROW),
+                ],
+                spacing=8,
+                expand=True,
+            ),
+            glow=ACCENT if partitions else WARNING,
+            width=260,
+        )
 
-        kernel_rows = [
-            (t("dashboard.kernel.version"), _first(props, "ro.kernel.version", "kernel.version")),
-            (t("dashboard.kernel.source"), _first(props, "ro.kernel.source", "ro.build.kernel.source")),
-            (t("dashboard.kernel.filesystems"), " · ".join(sorted(filesystems)) if filesystems else NA),
-            (t("dashboard.kernel.compression"), compression),
-            (t("dashboard.kernel.protection"), protection),
-        ]
+        binaries_ok = ok_count == total_count
+        system_card = glow_card(
+            ft.Column(
+                [
+                    section_title(t("dashboard.card.system")),
+                    _info_column(
+                        [
+                            (t("header.platform"), platform),
+                            (t("dashboard.free_space"), free),
+                            (t("dashboard.binaries_health"), f"{ok_count}/{total_count}"),
+                        ]
+                    ),
+                    status_badge(
+                        t("settings.ok") if binaries_ok else t("settings.missing"),
+                        SUCCESS if binaries_ok else ERROR,
+                    ),
+                ],
+                spacing=8,
+                expand=True,
+            ),
+            glow=SUCCESS if binaries_ok else ERROR,
+            width=260,
+        )
 
-        def create_project(_):
+        top_row = ft.Row(
+            [firmware_card, mods_card, build_card, system_card],
+            wrap=True,
+            spacing=12,
+            run_spacing=12,
+        )
+
+        # ---------------- tabela de partições ----------------
+        table = data_grid(
+            columns=[
+                ft.DataColumn(ft.Text(t("dashboard.partition_name"), color=ACCENT)),
+                ft.DataColumn(ft.Text(t("dashboard.partition_fs"), color=ACCENT)),
+                ft.DataColumn(ft.Text(t("dashboard.partition_size"), color=ACCENT)),
+                ft.DataColumn(ft.Text(t("dashboard.partition_status"), color=ACCENT)),
+                ft.DataColumn(ft.Text(t("dashboard.partition_actions"), color=ACCENT)),
+            ],
+            rows=[],
+        )
+
+        def make_actions(name: str, path: str, fs: str) -> list[ft.Control]:
+            return [
+                ft.TextButton(
+                    t("dashboard.action.extract"),
+                    on_click=lambda _e, n=name, p=path, f=fs: self._extract_partition(n, p, f),
+                    style=ft.ButtonStyle(color=ACCENT),
+                ),
+                ft.TextButton(
+                    t("dashboard.action.edit"),
+                    on_click=lambda _e, n=name, p=path: self._edit_partition(n, p),
+                    style=ft.ButtonStyle(color=ACCENT),
+                ),
+                ft.TextButton(
+                    t("dashboard.action.clear"),
+                    on_click=lambda _e, n=name: self._clear_partition(n),
+                    style=ft.ButtonStyle(color=ERROR),
+                ),
+                ft.TextButton(
+                    t("dashboard.action.remove"),
+                    on_click=lambda _e, n=name, p=path: self._remove_partition(n, p),
+                    style=ft.ButtonStyle(color=ERROR),
+                ),
+            ]
+
+        for part in partitions:
+            status = str(part.get("status", "detected"))
+            table.rows.append(
+                ft.DataRow(
+                    cells=[
+                        ft.DataCell(ft.Text(str(part.get("name", "-")), color=TEXT, weight=ft.FontWeight.BOLD)),
+                        ft.DataCell(ft.Text(str(part.get("fs", NA)), color=MUTED)),
+                        ft.DataCell(ft.Text(str(part.get("size", "-")), color=MUTED)),
+                        ft.DataCell(
+                            ft.Text(
+                                t("dashboard.partition_extracted") if status == "extracted" else t("dashboard.partition_detected"),
+                                color=SUCCESS if status == "extracted" else ACCENT,
+                            )
+                        ),
+                        ft.DataCell(
+                            ft.Row(
+                                make_actions(
+                                    str(part.get("name", "")),
+                                    str(part.get("path", "")),
+                                    str(part.get("fs", "")),
+                                ),
+                                wrap=True,
+                                spacing=0,
+                            )
+                        ),
+                    ]
+                )
+            )
+
+        table_card = card(
+            ft.Column(
+                [
+                    ft.Row(
+                        [
+                            section_title(t("dashboard.partition_table")),
+                            ft.Text(f"{len(partitions)}", size=11, color=MUTED),
+                        ],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        wrap=True,
+                    ),
+                    divider(),
+                    ft.Container(
+                        content=ft.Row(
+                            [ft.Column([table], scroll=ft.ScrollMode.AUTO)],
+                            scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                        ),
+                        height=300,
+                    ),
+                    ft.Text(
+                        t("dashboard.partition_hint") if partitions else t("dashboard.action.no_partitions"),
+                        size=10,
+                        color=MUTED,
+                    ),
+                ],
+                spacing=8,
+            )
+        )
+
+        # ---------------- área avançada (mantém funcionalidades antigas) ----------------
+        name_field = input_field(t("dashboard.new_project"), width=280)
+        projects = list(state.projects)
+
+        def create_project(_) -> None:
             name = (name_field.value or "").strip()
             if not name:
                 state.toast(t("dashboard.name_required"))
@@ -172,51 +519,44 @@ class DashboardView(BaseView):
                 state.toast(str(exc))
                 state.log_line(str(exc), logging.ERROR)
 
-        def delete_project(_):
-            if not state.current_project:
+        def delete_project(_) -> None:
+            if not project:
                 state.toast(t("dashboard.no_projects"))
                 return
-            name = state.current_project.name
             try:
-                state.delete_project(name)
-                state.toast(t("dashboard.deleted") + f": {name}")
+                state.delete_project(project.name)
+                state.toast(t("dashboard.deleted") + f": {project.name}")
             except Exception as exc:
                 state.toast(str(exc))
                 state.log_line(str(exc), logging.ERROR)
 
-        def clean_project(_):
-            if not state.current_project:
+        def clean_project(_) -> None:
+            if not project:
                 state.toast(t("dashboard.no_projects"))
                 return
             try:
-                state.project_manager.clean_project(state.current_project.name, keep_input=True)
+                state.project_manager.clean_project(project.name, keep_input=True)
                 state.set_status(t("dashboard.cleaned"))
                 state.toast(t("dashboard.cleaned"))
+                self.refresh()
             except Exception as exc:
                 state.toast(str(exc))
                 state.log_line(str(exc), logging.ERROR)
 
-        def refresh(_):
+        def refresh(_) -> None:
             state.refresh_projects()
             state.project_changed()
             self.refresh()
 
         project_rows: list[ft.Control] = []
-        for project in projects:
-            is_current = state.current_project and project.name == state.current_project.name
-
-            def make_open(name: str):
-                def _open(_):
-                    state.select_project(name)
-
-                return _open
-
+        for item in projects:
+            is_current = project and item.name == project.name
             project_rows.append(
                 ft.Container(
-                    bgcolor=CARD_ALT if is_current else "#181818",
+                    bgcolor=CARD_ALT if is_current else SURFACE,
                     border=ft.Border.all(1, ACCENT if is_current else BORDER),
-                    border_radius=10,
-                    padding=12,
+                    border_radius=8,
+                    padding=10,
                     content=ft.Row(
                         [
                             ft.Row(
@@ -224,23 +564,66 @@ class DashboardView(BaseView):
                                     ft.Icon(ft.Icons.FOLDER, color=ACCENT if is_current else MUTED),
                                     ft.Column(
                                         [
-                                            ft.Text(project.name, weight=ft.FontWeight.BOLD),
-                                            ft.Text(project.path, size=11, color=MUTED, selectable=True),
+                                            ft.Text(item.name, weight=ft.FontWeight.BOLD, size=12),
+                                            ft.Text(item.path, size=10, color=MUTED, selectable=True),
                                         ],
                                         spacing=2,
+                                        expand=True,
                                     ),
                                 ],
-                                spacing=10,
+                                spacing=8,
                                 expand=True,
                             ),
-                            ft.Text(project.updated_at[:19].replace("T", " "), size=11, color=MUTED),
-                            ft.TextButton(t("common.open"), on_click=make_open(project.name)),
+                            ft.TextButton(t("common.open"), on_click=lambda _e, n=item.name: state.select_project(n)),
                         ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         wrap=True,
+                        spacing=6,
                     ),
                 )
             )
+
+        release = _first(props, "ro.build.version.release", "ro.build.version.release_or_codename")
+        sdk = _first(props, "ro.build.version.sdk")
+        android_full = release if release == NA else (f"{release} (API {sdk})" if sdk != NA else release)
+        model = _first(props, "ro.product.model", "ro.product.system.model")
+        sku = _first(props, "ro.boot.product.hardware.sku", "ro.product.system.sku")
+        model_sku = model if sku == NA or sku == model else f"{model} · {sku}"
+        device_rows = [
+            (t("dashboard.device.name"), _first(props, "ro.product.name", "ro.product.system.name")),
+            (t("dashboard.device.model"), model_sku),
+            (t("dashboard.device.manufacturer"), _first(props, "ro.product.manufacturer", "ro.product.system.manufacturer")),
+            (t("dashboard.device.codename"), _first(props, "ro.product.device", "ro.product.system.device")),
+            (t("dashboard.device.soc"), soc),
+            (t("dashboard.device.android"), android_full),
+            (t("dashboard.device.security_patch"), _first(props, "ro.build.version.security_patch")),
+            (t("dashboard.device.build"), _first(props, "ro.build.display.id", "ro.build.id")),
+        ]
+
+        filesystems = set()
+        if project:
+            for image in state.extractor.list_images(project.work_dir)[:12]:
+                try:
+                    fs = state.partitions.detect_fs(image)
+                    if fs in ("ext4", "f2fs", "erofs"):
+                        filesystems.add(fs)
+                except Exception:
+                    continue
+        compression = _first(props, "ro.build.compression", "ro.build.erofs.compression", "ro.build.fsys.comp")
+        secure = props.get("ro.secure", "").strip()
+        debuggable = props.get("ro.debuggable", "").strip()
+        if secure:
+            protection = "Enforced" if secure == "1" else "Open"
+            if debuggable == "1":
+                protection += " (debuggable)"
+        else:
+            protection = NA
+        kernel_rows = [
+            (t("dashboard.kernel.version"), _first(props, "ro.kernel.version", "kernel.version")),
+            (t("dashboard.kernel.source"), _first(props, "ro.kernel.source", "ro.build.kernel.source")),
+            (t("dashboard.kernel.filesystems"), " · ".join(sorted(filesystems)) if filesystems else NA),
+            (t("dashboard.kernel.compression"), compression),
+            (t("dashboard.kernel.protection"), protection),
+        ]
 
         quick_actions = [
             (t("nav.extractor"), t("dashboard.extractor_hint"), ft.Icons.FOLDER_ZIP, "extractor"),
@@ -253,79 +636,9 @@ class DashboardView(BaseView):
             for title, hint, icon, key in quick_actions
         ]
 
-        binary_color = SUCCESS if ok_count == total_count else WARNING
-        project_hint = current if current != t("header.project_none") else t("dashboard.no_projects_short")
-        platform_hint = f"{platform} · {ok_count}/{total_count} {t('header.binaries')}"
-
-        return scroll_column(
-            [
-                page_title(t("dashboard.title"), t("dashboard.summary")),
-                # --- workspace summary (CRB-style) ---
-                card(
-                    ft.Column(
-                        [
-                            section_title(t("dashboard.summary")),
-                            ft.Row(
-                                [
-                                    metric_card(t("dashboard.summary.projects"), str(len(projects)), project_hint, ACCENT),
-                                    metric_card(
-                                        t("dashboard.summary.partitions"),
-                                        str(len(found)),
-                                        t("dashboard.summary.partitions_hint"),
-                                        SUCCESS if found else MUTED,
-                                    ),
-                                    metric_card(
-                                        t("dashboard.summary.platform"),
-                                        platform,
-                                        platform_hint,
-                                        binary_color,
-                                    ),
-                                ],
-                                wrap=True,
-                                spacing=12,
-                            ),
-                        ],
-                        spacing=10,
-                    )
-                ),
-                # --- device ---
-                card(
-                    ft.Column(
-                        [
-                            ft.Row(
-                                [
-                                    section_title(t("dashboard.summary.device")),
-                                    ft.Text(t("dashboard.summary.device_hint"), size=11, color=MUTED),
-                                ],
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                                wrap=True,
-                            ),
-                            divider(),
-                            ft.Row(
-                                [_info_column(device_rows[:4]), _info_column(device_rows[4:])],
-                                spacing=24,
-                                wrap=True,
-                            ),
-                        ],
-                        spacing=10,
-                    )
-                ),
-                # --- kernel ---
-                card(
-                    ft.Column(
-                        [
-                            section_title(t("dashboard.summary.kernel")),
-                            divider(),
-                            ft.Row(
-                                [_info_column(kernel_rows[:3]), _info_column(kernel_rows[3:])],
-                                spacing=24,
-                                wrap=True,
-                            ),
-                        ],
-                        spacing=10,
-                    )
-                ),
-                # --- project management ---
+        advanced = ft.ExpansionTile(
+            title=ft.Text(t("dashboard.advanced"), color=TEXT, size=12, weight=ft.FontWeight.BOLD),
+            controls=[
                 card(
                     ft.Column(
                         [
@@ -339,34 +652,55 @@ class DashboardView(BaseView):
                                     outlined_button(t("common.refresh"), refresh, icon=ft.Icons.REFRESH),
                                 ],
                                 wrap=True,
-                                spacing=10,
+                                spacing=8,
                             ),
                         ],
-                        spacing=10,
+                        spacing=8,
                     )
                 ),
                 card(
                     ft.Column(
                         [
+                            section_title(t("dashboard.summary.device")),
+                            divider(),
                             ft.Row(
-                                [section_title(t("dashboard.projects")), ft.Text(f"{len(projects)}", color=MUTED)],
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                [_info_column(device_rows[:4], 110), _info_column(device_rows[4:], 110)],
+                                wrap=True,
+                                spacing=18,
                             ),
                             divider(),
-                            ft.Column(project_rows or [ft.Text(t("dashboard.no_projects"), color=MUTED)], spacing=8),
+                            section_title(t("dashboard.summary.kernel")),
+                            ft.Row(
+                                [_info_column(kernel_rows[:3], 110), _info_column(kernel_rows[3:], 110)],
+                                wrap=True,
+                                spacing=18,
+                            ),
                         ],
-                        spacing=10,
+                        spacing=8,
                     )
                 ),
                 card(
                     ft.Column(
                         [
+                            section_title(t("dashboard.projects")),
+                            divider(),
+                            ft.Column(project_rows or [ft.Text(t("dashboard.no_projects"), color=MUTED)], spacing=6),
+                            divider(),
                             section_title(t("dashboard.quick_actions")),
-                            ft.Row(action_cards, wrap=True, spacing=12),
+                            ft.Row(action_cards, wrap=True, spacing=10),
                         ],
-                        spacing=10,
+                        spacing=8,
                     )
                 ),
+            ],
+        )
+
+        return scroll_column(
+            [
+                page_title(t("dashboard.title"), t("dashboard.summary")),
+                top_row,
+                table_card,
+                advanced,
             ]
         )
 
