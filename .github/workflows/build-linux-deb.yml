@@ -31,7 +31,11 @@ jobs:
 
       - name: Build Linux app (PyInstaller)
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IkarioKitchen main.py
+          pyinstaller --noconfirm --clean --windowed --name IkarioKitchen \
+            --add-data "locales:locales" \
+            --add-data "assets:assets" \
+            --add-data "binaries/manifest.json:binaries" \
+            main.py
 
       - name: Build .deb package
         run: |

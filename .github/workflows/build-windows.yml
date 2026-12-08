@@ -26,7 +26,11 @@ jobs:
       - name: Build Windows app (PyInstaller)
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IkarioKitchen main.py
+          pyinstaller --noconfirm --clean --windowed --name IkarioKitchen `
+            --add-data "locales;locales" `
+            --add-data "assets;assets" `
+            --add-data "binaries/manifest.json;binaries" `
+            main.py
 
       - name: Package portable ZIP
         shell: pwsh
