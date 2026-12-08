@@ -51,7 +51,7 @@ class AppState:
         # Estado da interface
         self.projects: List[Project] = []
         self.current_project: Optional[Project] = None
-        self.current_view: str = "files"
+        self.current_view: str = "dashboard"
         self.logs: Deque[str] = deque(maxlen=2000)
         self.unread_logs: int = 0
         self.progress: float = 0.0

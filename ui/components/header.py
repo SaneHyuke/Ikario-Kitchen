@@ -37,26 +37,18 @@ from ui.theme import (
     tonal_icon_box,
 )
 
-# Grupos de navegação: aba superior -> views existentes.
+# Grupos de navegação: item da barra lateral -> views existentes.
 GROUP_VIEWS: Dict[str, Tuple[str, ...]] = {
-    "dashboard": ("dashboard",),
-    "files": ("extractor", "partitions", "super", "explorer"),
-    "build": ("build",),
-    "bootlab": ("boot",),
-    "afp": ("patching",),
+    "start": ("dashboard",),
+    "project": ("extractor", "partitions", "super", "explorer"),
+    "modify": ("tweaks", "patching"),
+    "compile": ("build", "boot"),
     "scripts": ("scripts",),
     "settings": ("settings",),
 }
 GROUP_DEFAULT: Dict[str, str] = {key: views[0] for key, views in GROUP_VIEWS.items()}
 
-TABS: Tuple[Tuple[str, str, object], ...] = (
-    ("files", "nav.tab_files", ft.Icons.FOLDER_OPEN),
-    ("build", "nav.tab_build", ft.Icons.BUILD),
-    ("bootlab", "nav.tab_bootlab", ft.Icons.MEMORY),
-    ("afp", "nav.tab_afp", ft.Icons.SECURITY),
-    ("scripts", "nav.tab_scripts", ft.Icons.CODE),
-    ("settings", "nav.tab_settings", ft.Icons.SETTINGS_OUTLINED),
-)
+TABS: Tuple[Tuple[str, str, object], ...] = ()
 
 
 def group_for(view_key: str) -> str:
@@ -332,24 +324,23 @@ class HeaderBar(ft.Container):
         )
 
         tabs = ft.Row(self._tabs(), spacing=0, wrap=True)
+        sections: list[ft.Control] = [
+            ft.Row(
+                [left, right],
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                wrap=True,
+                spacing=12,
+            )
+        ]
+        if tabs.controls:
+            sections.append(tabs)
 
         super().__init__(
             bgcolor=SURFACE_CONTAINER_HIGH,
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
             border_radius=ft.BorderRadius.only(bottom_left=28, bottom_right=28),
             padding=ft.Padding.symmetric(horizontal=14, vertical=8),
-            content=ft.Column(
-                [
-                    ft.Row(
-                        [left, right],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        wrap=True,
-                        spacing=12,
-                    ),
-                    tabs,
-                ],
-                spacing=8,
-            ),
+            content=ft.Column(sections, spacing=8),
         )
         self.select(state.current_view)
         self.refresh_badge()

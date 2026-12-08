@@ -6,6 +6,7 @@ from ui.views.dashboard_view import DashboardView
 from ui.views.extractor_view import ExtractorView
 from ui.views.files_view import FilesExplorerView, FilesGroupView
 from ui.views.firmware_view import FirmwareView
+from ui.views.group_views import CompileGroupView, ModifyGroupView
 from ui.views.modern_dashboard_view import ModernDashboardView
 from ui.views.mods_view import ModsView
 from ui.views.patching_view import PatchingView
@@ -20,6 +21,8 @@ __all__ = [
     "ModernDashboardView",
     "FirmwareView",
     "ModsView",
+    "ModifyGroupView",
+    "CompileGroupView",
     "ExtractorView",
     "FilesExplorerView",
     "FilesGroupView",

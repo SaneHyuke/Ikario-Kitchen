@@ -452,5 +452,7 @@
   "nav.tab_bootlab": "BootLab",
   "nav.tab_afp": "AFP",
   "nav.tab_scripts": "Scripts",
-  "nav.tab_settings": "Config"
+  "nav.tab_settings": "Configurações",
+  "nav.tab_start": "Início",
+  "nav.tab_modify": "Modificar"
 }

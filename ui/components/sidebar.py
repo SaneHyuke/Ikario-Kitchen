@@ -1,4 +1,10 @@
-"""NavigationRail principal com seletor rápido de projeto."""
+"""Barra lateral de navegação principal no estilo MIO Kitchen.
+
+Seis grupos: Início, Projeto, Modificar, Construir, Scripts e Configurações.
+Implementada como Column de itens (evita o NavigationRail, que quebra no
+Flet 1.1.4 desktop em certas composições). Em telas estreitas os rótulos
+são ocultados.
+"""
 from __future__ import annotations
 
 from typing import Callable, List, Optional, Tuple
@@ -6,94 +12,113 @@ from typing import Callable, List, Optional, Tuple
 import flet as ft
 
 from ui.state import AppState
-from ui.theme import PRIMARY_CONTAINER, SURFACE_CONTAINER_HIGH
+from ui.theme import (
+    MUTED,
+    PRIMARY,
+    PRIMARY_CONTAINER,
+    SURFACE,
+    SURFACE_CONTAINER_HIGH,
+    TEXT,
+)
 
 
-class Sidebar(ft.NavigationRail):
-    """Barra de navegação lateral com 9 destinos e seletor de projeto."""
+class Sidebar(ft.Container):
+    """Sidebar MIO-like com itens selecionáveis."""
 
     DESTINATIONS: List[Tuple[str, object, object, str]] = [
-        ("dashboard", ft.Icons.DASHBOARD_OUTLINED, ft.Icons.DASHBOARD, "nav.dashboard"),
-        ("extractor", ft.Icons.FOLDER_ZIP_OUTLINED, ft.Icons.FOLDER_ZIP, "nav.extractor"),
-        ("partitions", ft.Icons.STORAGE_OUTLINED, ft.Icons.STORAGE, "nav.partitions"),
-        ("super", ft.Icons.LAYERS_OUTLINED, ft.Icons.LAYERS, "nav.super"),
-        ("boot", ft.Icons.MEMORY_OUTLINED, ft.Icons.MEMORY, "nav.boot"),
-        ("tweaks", ft.Icons.CLEANING_SERVICES_OUTLINED, ft.Icons.CLEANING_SERVICES, "nav.tweaks"),
-        ("patching", ft.Icons.SECURITY_OUTLINED, ft.Icons.SECURITY, "nav.patching"),
-        ("build", ft.Icons.BUILD_OUTLINED, ft.Icons.BUILD, "nav.build"),
-        ("settings", ft.Icons.SETTINGS_OUTLINED, ft.Icons.SETTINGS, "nav.settings"),
+        ("start", ft.Icons.HOME_OUTLINED, ft.Icons.HOME, "nav.tab_start"),
+        ("project", ft.Icons.FOLDER_OPEN_OUTLINED, ft.Icons.FOLDER_OPEN, "nav.tab_project"),
+        ("modify", ft.Icons.TUNE_OUTLINED, ft.Icons.TUNE, "nav.tab_modify"),
+        ("compile", ft.Icons.BUILD_OUTLINED, ft.Icons.BUILD, "nav.tab_build"),
+        ("scripts", ft.Icons.CODE_OUTLINED, ft.Icons.CODE, "nav.tab_scripts"),
+        ("settings", ft.Icons.SETTINGS_OUTLINED, ft.Icons.SETTINGS, "nav.tab_settings"),
     ]
 
     def __init__(
         self,
         state: AppState,
         on_change: Optional[Callable[[str], None]] = None,
-        on_project: Optional[Callable[[str], None]] = None,
+        icons_only: bool = False,
         **kwargs,
     ):
         self.state = state
-        self.on_view_change = on_change
-        self.on_project_change = on_project
+        self.on_group_change = on_change
         self.keys = [item[0] for item in self.DESTINATIONS]
+        self.icons_only = icons_only
+        self.selected_index = 0
+        self._icons: dict[str, ft.Icon] = {}
+        self._labels: dict[str, ft.Text] = {}
+        self._items: dict[str, ft.Container] = {}
 
-        self.project_selector = ft.Dropdown(
-            label=self.state.t("header.project"),
-            width=190,
-            value=None,
-            options=[],
-            on_select=self._project_selected,
+        items = []
+        for key, icon, selected_icon, label_key in self.DESTINATIONS:
+            icon_control = ft.Icon(icon, color=MUTED, size=22)
+            label_control = ft.Text(
+                state.t(label_key),
+                color=MUTED,
+                size=13,
+                visible=not icons_only,
+            )
+            self._icons[key] = icon_control
+            self._labels[key] = label_control
+            item = ft.Container(
+                content=ft.Row([icon_control, label_control], spacing=12, tight=True),
+                padding=ft.Padding.symmetric(horizontal=14, vertical=12),
+                border_radius=16,
+                ink=True,
+                on_click=lambda _e, k=key: self._select_click(k),
+            )
+            self._items[key] = item
+            items.append(item)
+
+        column = ft.Column(items, spacing=4)
+        super().__init__(
+            width=72 if icons_only else 200,
+            bgcolor=SURFACE,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=12),
+            content=column,
+            **kwargs,
         )
+        self._apply_selection()
 
-        options: dict = {
-            "destinations": [
-                ft.NavigationRailDestination(
-                    icon=icon,
-                    selected_icon=selected_icon,
-                    label=self.state.t(label_key),
-                )
-                for _, icon, selected_icon, label_key in self.DESTINATIONS
-            ],
-            "selected_index": 0,
-            "label_type": ft.NavigationRailLabelType.ALL,
-            "min_width": 96,
-            "min_extended_width": 220,
-            "extended": False,
-            "bgcolor": SURFACE_CONTAINER_HIGH,
-            "indicator_color": PRIMARY_CONTAINER,
-            "leading": self.project_selector,
-            "on_change": self._rail_changed,
-        }
-        options.update(kwargs)
-        super().__init__(**options)
-        self.refresh_projects()
+    # ---------------- eventos ----------------
+    def _select_click(self, key: str) -> None:
+        self.selected_index = self.keys.index(key)
+        self._apply_selection()
+        if self.on_group_change:
+            self.on_group_change(key)
 
-    def _rail_changed(self, e) -> None:
-        index = e.control.selected_index
-        if index is None or not (0 <= index < len(self.keys)):
-            return
-        key = self.keys[index]
-        self.state.current_view = key
-        if self.on_view_change:
-            self.on_view_change(key)
-
-    def _project_selected(self, e) -> None:
-        name = e.control.value
-        if not name:
-            return
-        self.state.load_project(name)
-        if self.on_project_change:
-            self.on_project_change(name)
-
-    def select(self, key: str) -> None:
-        if key in self.keys:
-            self.selected_index = self.keys.index(key)
-
-    def refresh_projects(self) -> None:
-        names = [p.name for p in self.state.projects]
-        self.project_selector.options = [ft.dropdown.Option(name) for name in names]
-        current = self.state.current_project.name if self.state.current_project else None
-        self.project_selector.value = current if current in names else (names[0] if names else None)
+    def _apply_selection(self) -> None:
+        for index, key in enumerate(self.keys):
+            selected = index == self.selected_index
+            item = self._items.get(key)
+            icon = self._icons.get(key)
+            label = self._labels.get(key)
+            if item is not None:
+                item.bgcolor = PRIMARY_CONTAINER if selected else "transparent"
+                item.border = ft.Border.all(1, PRIMARY if selected else "transparent")
+            if icon is not None:
+                icon.color = PRIMARY if selected else MUTED
+                icon.name = self.DESTINATIONS[index][2] if selected else self.DESTINATIONS[index][1]
+            if label is not None:
+                label.color = TEXT if selected else MUTED
+                label.weight = ft.FontWeight.BOLD if selected else ft.FontWeight.NORMAL
         try:
-            self.project_selector.update()
+            self.update()
+        except Exception:
+            pass
+
+    def select(self, group_key: str) -> None:
+        if group_key in self.keys:
+            self.selected_index = self.keys.index(group_key)
+            self._apply_selection()
+
+    def set_icons_only(self, icons_only: bool) -> None:
+        self.icons_only = icons_only
+        self.width = 72 if icons_only else 200
+        for label in self._labels.values():
+            label.visible = not icons_only
+        try:
+            self.update()
         except Exception:
             pass

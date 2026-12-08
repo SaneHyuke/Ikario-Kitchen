@@ -12,7 +12,7 @@ from typing import Dict
 import flet as ft
 
 from core.config import APP_NAME, VERSION, ensure_app_dirs, get_platform_key
-from ui.components.header import GROUP_VIEWS, build_header, normalize_view
+from ui.components.header import GROUP_VIEWS, build_header, group_for, normalize_view
 from ui.components.log_console import LogConsole
 from ui.components.project_inspector import ProjectInspector
 from ui.components.sidebar import Sidebar  # mantido para compatibilidade de imports
@@ -35,8 +35,10 @@ from ui.views import (
     FilesExplorerView,
     FilesGroupView,
     FirmwareView,
+    CompileGroupView,
     ModsView,
     ModernDashboardView,
+    ModifyGroupView,
     PatchingView,
     ScriptsView,
     PartitionsView,
@@ -178,14 +180,29 @@ class IkarioApp:
         }
         self.views = {
             **leaf_views,
+            "project": FilesGroupView(self.state, leaf_views),
+            "modify": ModifyGroupView(self.state, leaf_views),
+            "compile": CompileGroupView(self.state, leaf_views),
+            # aliases antigos mantidos para compatibilidade
             "files": FilesGroupView(self.state, leaf_views),
             "firmware": FirmwareView(self.state, leaf_views),
             "mods": ModsView(self.state, leaf_views),
         }
 
+        try:
+            narrow = (self.page.width or 1280) < 900
+        except Exception:
+            narrow = False
+        self.sidebar = Sidebar(
+            self.state,
+            on_change=self.show_view,
+            icons_only=narrow,
+        )
+        self.sidebar.select(group_for(self.state.current_view))
+        self.sidebar_divider = ft.VerticalDivider(width=1, color=BORDER)
         self.inspector_divider = ft.VerticalDivider(width=1, color=BORDER, visible=self.inspector_visible)
         body = ft.Row(
-            [self.content_area, self.inspector_divider, self.inspector.container],
+            [self.sidebar, self.sidebar_divider, self.content_area, self.inspector_divider, self.inspector.container],
             expand=True,
             spacing=0,
         )
@@ -243,6 +260,9 @@ class IkarioApp:
         self.state.current_view = key
         if self.header is not None:
             self.header.select(key)
+        sidebar = getattr(self, "sidebar", None)
+        if sidebar is not None:
+            sidebar.select(group_for(key))
         self._rebuild_content()
 
     def _on_nav(self, e) -> None:
@@ -297,6 +317,9 @@ class IkarioApp:
         width = getattr(e, "width", None) or getattr(self.page, "width", None)
         if not width:
             return
+        sidebar = getattr(self, "sidebar", None)
+        if sidebar is not None:
+            sidebar.set_icons_only(width < 900)
         should_show = width >= 1100
         if self.inspector_visible == should_show:
             return
