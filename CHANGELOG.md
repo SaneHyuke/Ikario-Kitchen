@@ -1,0 +1,98 @@
+# Changelog
+
+Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
+[Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [v0.1.9] — 2026-12-08
+
+### Mudado
+- **UI migrada de Flet para PySide6 (Qt)** no desktop. `main.py` agora inicia
+  `ui_qt.app`; a interface Flet anterior permanece em `ui/` como referência
+  (`main_flet.py`).
+- Nova UI Qt em `ui_qt/` com tema **Material 3 Expressive** alinhado ao MIO
+  Kitchen: paleta verde-menta (`#52DFB0`), superfícies tonais
+  (`#0F1512`/`#171D19`/`#262B27`), cantos expressivos e fontes Google Sans/Roboto.
+- Navegação lateral com grupos: **Início · Projeto · Modificar · Construir ·
+  Scripts · Configurações** (estilo MIO Kitchen), com sub-abas por grupo.
+- Header compacto: seletor de projeto, `+ Novo Projeto`, idioma em menu,
+  badge de logs e toggle do inspector.
+- Console de logs recolhível com filtro ALL/INFO/WARN/ERROR, auto-scroll,
+  limpar e exportar.
+- `requirements.txt`/`pyproject.toml`: dependência principal passa a ser
+  `PySide6`; script de entrada `ikario-kitchen = "ui_qt.app:main"`.
+
+### Adicionado
+- Empacotamento Qt: `scripts/build_deb_qt.sh` gera um `.deb` a partir da saída
+  do PyInstaller (`dist/IkarioKitchen`), com desktop entry e ícones.
+- Workflows Windows/Linux atualizados para **PyInstaller** (sem Flutter/Flet).
+- `CHANGELOG.md`.
+
+### Corrigido
+- **Tela cinza/em branco:** o `section_header(... expand=True)` dentro da coluna
+  rolável do dashboard gerava um layout de 100.000 px e cobria a área de
+  conteúdo com um bloco sólido. O `expand` vertical indevido foi removido.
+- Barra de progresso do dashboard espremida (agora com `expand` no eixo certo).
+- `.deb` instalado em `/opt` sem permissão de escrita: o app agora usa
+  `~/.local/share/IkarioKitchen` para `projects/`, `binaries/` e `plugins/`.
+- Detecção de EROFS com magic number em ordem de bytes invertida e extração via
+  `fsck.erofs` quando `extract.erofs` não está disponível.
+- Diálogo de novo projeto: `NameError: dialog is not defined` nos callbacks
+  Criar/Cancelar.
+
+### Removido / Legado
+- Android (`.apk`) passa a ser legado: o workflow Android foi mantido apenas
+  para execução manual e a Release é desktop-only (Windows + Linux `.deb`).
+- `NavigationRail` do Flet foi abandonado (quebrava no Flet 1.1.4 desktop);
+  a barra lateral Qt substitui a navegação por abas.
+
+## [v0.1.8]
+
+### Mudado
+- Tema HUD/Cyber Dark no Flet, navegação horizontal em abas, console de logs
+  responsivo (painel no desktop e gaveta modal no mobile).
+
+## [v0.1.7]
+
+### Adicionado
+- Botão **+ Novo Projeto** sempre visível no header e **Project Inspector**
+  lateral (criar/excluir projeto, switches de extração, selecionar/extrair ROM).
+- Dashboard estilo *workspace summary* do CRB: cards de resumo, Device e Kernel.
+
+## [v0.1.6]
+
+### Mudado
+- Reestruturação modular da UI Flet: `ui/theme.py`, `ui/state.py`,
+  `ui/components/` e `ui/views/` (dashboard, extrator, partições, boot, tweaks,
+  patching, build, configurações).
+
+## [v0.1.5]
+
+### Corrigido
+- Permissão de escrita em instalação de sistema (`/opt`): dados do usuário
+  passam para `~/.local/share/IkarioKitchen`.
+
+## [v0.1.4]
+
+### Adicionado
+- Pacote `.deb` *source* (`Architecture: all`) para compatibilidade com CPUs
+  antigas, além do pacote gerado pelo Flet.
+
+## [v0.1.3] e [v0.1.2]
+
+### Corrigido
+- Builds do GitHub Actions: `flet build --yes` (sem prompt interativo) e setup
+  do Android SDK sem o pacote obsoleto `tools`.
+
+## [v0.1.1]
+
+### Adicionado
+- Módulos avançados: Samsung CSC/OMC, patching/assinatura (APK/ZIP,
+  `services.jar`), gerenciador de `super.img` e ponte Android
+  (root/Shizuku/armazenamento).
+- Workflows endurecidos (permissões de release, artefatos tolerantes a falha).
+
+## [v0.1.0]
+
+### Adicionado
+- Estrutura inicial do projeto: motor em Python, UI Flet, binários por
+  plataforma, CI/CD para Windows/Linux/Android e Release por tag.
