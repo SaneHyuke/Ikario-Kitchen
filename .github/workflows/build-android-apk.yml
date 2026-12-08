@@ -1,3 +1,5 @@
+# LEGACY (Flet): o Ikario Kitchen migrou para PySide6 desktop-only.
+# Mantido apenas para execução manual; não faz parte da release.
 name: Build Android (APK)
 
 on:

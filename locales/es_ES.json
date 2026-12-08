@@ -454,5 +454,9 @@
   "nav.tab_scripts": "Scripts",
   "nav.tab_settings": "Ajustes",
   "nav.tab_start": "Inicio",
-  "nav.tab_modify": "Modificar"
+  "nav.tab_modify": "Modificar",
+  "common.restore": "Restore",
+  "log.autoscroll": "Auto-scroll",
+  "scripts.output": "Output",
+  "tweaks.csc_one_click": "Double-click applies a single preset."
 }
