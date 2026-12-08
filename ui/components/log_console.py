@@ -5,6 +5,7 @@ Mantém filtro ALL/INFO/WARN/ERROR, auto-scroll, contador, limpar e exportar.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -371,9 +372,24 @@ class LogConsole:
         if not path:
             return
         try:
-            Path(path).write_text("\n".join(self.state.logs), encoding="utf-8")
+            # Use ordered unique lines: logger buffer first, then anything
+            # currently rendered in the console (covers filtered/cleared views).
+            lines: list[str] = []
+            seen: set[str] = set()
+            for source in (
+                list(self.state.logs),
+                [c.value for c in self.list_view.controls if isinstance(c, ft.Text)],
+                [c.value for c in self.drawer_list.controls if isinstance(c, ft.Text)],
+            ):
+                for line in source:
+                    if line not in seen:
+                        seen.add(line)
+                        lines.append(line)
+            header = f"Ikario Kitchen - Log exportado em {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+            content = header + "\n" + ("\n".join(lines) if lines else "(nenhuma linha registrada)")
+            Path(path).write_text(content + "\n", encoding="utf-8")
             self.state.toast(f"{self.state.t('log.exported')}: {path}")
-            self.state.log_line(f"Log exportado: {path}")
+            self.state.log_line(f"Log exportado: {path} ({len(lines)} linhas)")
         except Exception as exc:
             self.state.toast(str(exc))
             self.state.log_line(str(exc), 40)
