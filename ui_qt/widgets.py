@@ -57,6 +57,8 @@ def hint(text: str, parent: Optional[QWidget] = None) -> QLabel:
 def field_label(text: str, parent: Optional[QWidget] = None) -> QLabel:
     label = QLabel(text, parent)
     label.setObjectName("FieldLabel")
+    label.setWordWrap(True)
+    label.setToolTip(text)
     return label
 
 
@@ -252,12 +254,14 @@ class MetricCard(Card):
         self.value_label.setObjectName("MetricValue")
         self.add(self.value_label)
         self.hint_label = hint(hint_text)
+        self.hint_label.setWordWrap(False)
         self.add(self.hint_label)
 
     def set_value(self, value: str, hint_text: Optional[str] = None) -> None:
         self.value_label.setText(value)
         if hint_text is not None:
             self.hint_label.setText(hint_text)
+            self.hint_label.setToolTip(hint_text)
 
 
 class PartitionRow(Card):
@@ -316,6 +320,8 @@ class KeyValueRow(QWidget):
         key_label = QLabel(key)
         key_label.setObjectName("Muted")
         key_label.setMinimumWidth(96)
+        key_label.setWordWrap(True)
+        key_label.setToolTip(key)
         self.value_label = selectable(QLabel(value))
         self.value_label.setWordWrap(True)
         layout.addWidget(key_label)

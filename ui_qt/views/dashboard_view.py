@@ -95,6 +95,8 @@ class DashboardView(BaseView):
             ]
         )
         self.table.setMinimumHeight(220)
+        self.table.verticalHeader().setDefaultSectionSize(48)
+        self.table.verticalHeader().setMinimumSectionSize(48)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         table_card.add(self.table)
@@ -225,6 +227,7 @@ class DashboardView(BaseView):
             (self.t("dashboard.action.clear"), lambda: self._clear_partition(name), True),
         ):
             button = theme.make_button(label, "text")
+            button.setMinimumHeight(30)
             if danger:
                 button.setStyleSheet(f"color: {theme.ERROR};")
             button.clicked.connect(lambda _=False, cb=callback: cb())

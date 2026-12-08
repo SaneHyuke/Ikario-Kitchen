@@ -33,7 +33,7 @@ Version: ${VERSION}
 Section: utils
 Priority: optional
 Architecture: ${ARCH}
-Maintainer: Ikario Kitchen <noreply@example.com>
+Maintainer: SaneHyuke <sanehyuke@users.noreply.github.com>
 Depends: libgtk-3-0, libgl1, libegl1, libxkbcommon-x11-0, libdbus-1-3, libfontconfig1, libglib2.0-0
 Description: Ikario Kitchen - Android ROM kitchen (PySide6 desktop)
  A modern ROM kitchen for extracting, modifying and building Android firmware.

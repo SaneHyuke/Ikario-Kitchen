@@ -60,7 +60,7 @@ Version: ${VERSION}
 Section: utils
 Priority: optional
 Architecture: ${ARCH}
-Maintainer: Ikario Kitchen <noreply@example.com>
+Maintainer: SaneHyuke <sanehyuke@users.noreply.github.com>
 Depends: libgtk-3-0, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0
 Description: Ikario Kitchen - Android ROM kitchen (multiplatform)
  A modern ROM kitchen inspired by CRB Kitchen, built with Python/Flet.

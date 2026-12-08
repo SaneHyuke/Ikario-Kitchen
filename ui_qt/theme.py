@@ -377,9 +377,9 @@ QRadioButton { spacing: 8px; }
 QProgressBar {
     background-color: $surface_container_highest;
     border: none;
-    border-radius: 6px;
-    min-height: 12px;
-    max-height: 12px;
+    border-radius: 8px;
+    min-height: 18px;
+    max-height: 18px;
     text-align: center;
     color: transparent;
 }

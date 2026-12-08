@@ -104,5 +104,9 @@ git push origin v0.1.0
 - [ ] Perfis de dispositivo avançados (validação por modelo/partição)
 - [ ] Assinatura AVB2 / vbmeta e metadados completos de build
 
+## Mantenedor
+
+SaneHyuke (@SaneHyuke)
+
 ## Licença
 Defina a licença do projeto (ex.: MIT/Apache-2.0) antes da primeira release pública.

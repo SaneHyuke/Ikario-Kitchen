@@ -22,7 +22,7 @@ Version: ${VERSION}
 Section: utils
 Priority: optional
 Architecture: ${ARCH}
-Maintainer: Ikario Kitchen <noreply@example.com>
+Maintainer: SaneHyuke <sanehyuke@users.noreply.github.com>
 Depends: python3 (>= 3.10), python3-venv, python3-pip
 Description: Ikario Kitchen - Android ROM kitchen (source package)
  A modern ROM kitchen inspired by CRB Kitchen, built with Python/Flet.

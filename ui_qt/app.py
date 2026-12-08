@@ -40,7 +40,7 @@ from .log_console import LogConsole
 from .sidebar import Sidebar
 from .state import QtAppState
 from .views import CompileView, DashboardView, ModifyView, ProjectView, ScriptsView, SettingsView
-from .widgets import InspectorPanel, SectionHeader, StatusBadge, TonalIcon, muted
+from .widgets import InspectorPanel, SectionHeader, StatusBadge, TonalIcon, muted, wrap_scroll
 
 # Group key -> leaf view aliases (kept compatible with the Flet navigation).
 GROUP_VIEWS: Dict[str, tuple[str, ...]] = {
@@ -207,7 +207,9 @@ class IkarioMainWindow(QMainWindow):
         title = QLabel(APP_NAME)
         title.setStyleSheet("font-size: 17px; font-weight: 700;")
         title_column.addWidget(title)
-        title_column.addWidget(muted(f"{t('header.subtitle')} · v{VERSION}"))
+        subtitle = muted(f"v{VERSION}")
+        subtitle.setToolTip(f"{t('header.subtitle')} · v{VERSION}")
+        title_column.addWidget(subtitle)
         layout.addLayout(title_column)
 
         project_label = QLabel(t("header.project_active"))
@@ -281,8 +283,13 @@ class IkarioMainWindow(QMainWindow):
             "scripts": self.scripts_view,
             "settings": self.settings_view,
         }
-        for widget in self._group_widgets.values():
-            self.stack.addWidget(widget)
+        # Cada grupo vive numa área rolável: nenhuma página força a janela a
+        # crescer além da tela em resoluções pequenas (ex.: 1366x768).
+        self._group_pages: Dict[str, QWidget] = {}
+        for group, widget in self._group_widgets.items():
+            page = wrap_scroll(widget)
+            self._group_pages[group] = page
+            self.stack.addWidget(page)
         self.dashboard.navigate_requested.connect(self.show_group)
 
     def _build_status_bar(self) -> None:
@@ -367,7 +374,8 @@ class IkarioMainWindow(QMainWindow):
             return
         self._current_group = group
         self.state.current_view = group
-        self.stack.setCurrentWidget(widget)
+        page = getattr(self, "_group_pages", {}).get(group, widget)
+        self.stack.setCurrentWidget(page)
         self.sidebar.select(group)
         if hasattr(widget, "on_show"):
             widget.on_show()
