@@ -412,5 +412,13 @@
   "super.select_images_first": "Select at least one image or fill name=path.",
   "super.repack_now": "Repack now (lpmake)",
   "super.output_required": "Set the super.img output path.",
-  "super.device_size_required": "Device size missing. Inspect the image first."
+  "super.device_size_required": "Device size missing. Inspect the image first.",
+  "crb.script_manager": "Script Manager",
+  "crb.scripts": "Scripts",
+  "crb.scripts_dir": "Scripts folder",
+  "crb.select_project_first": "Select a project first.",
+  "crb.running": "Running",
+  "crb.finished": "finished",
+  "crb.run": "Run",
+  "crb.no_scripts": "No .sh script found."
 }

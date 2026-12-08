@@ -9,6 +9,7 @@ from ui.views.modern_dashboard_view import ModernDashboardView
 from ui.views.mods_view import ModsView
 from ui.views.patching_view import PatchingView
 from ui.views.partitions_view import PartitionsView, SuperView
+from ui.views.scripts_view import ScriptsView
 from ui.views.settings_view import SettingsView
 from ui.views.tweaks_view import TweaksView
 
@@ -26,4 +27,5 @@ __all__ = [
     "PatchingView",
     "BuildView",
     "SettingsView",
+    "ScriptsView",
 ]

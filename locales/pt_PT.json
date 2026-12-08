@@ -412,5 +412,13 @@
   "super.select_images_first": "Selecione ao menos uma imagem ou preencha nome=caminho.",
   "super.repack_now": "Compactar novamente (lpmake)",
   "super.output_required": "Informe o caminho de saída do super.img.",
-  "super.device_size_required": "Tamanho do dispositivo não informado. Inspecione a imagem primeiro."
+  "super.device_size_required": "Tamanho do dispositivo não informado. Inspecione a imagem primeiro.",
+  "crb.script_manager": "Gerenciador de scripts",
+  "crb.scripts": "Scripts",
+  "crb.scripts_dir": "Pasta de scripts",
+  "crb.select_project_first": "Selecione um projeto primeiro.",
+  "crb.running": "Executando",
+  "crb.finished": "concluído",
+  "crb.run": "Executar",
+  "crb.no_scripts": "Nenhum script .sh encontrado."
 }

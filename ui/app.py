@@ -36,6 +36,7 @@ from ui.views import (
     ModsView,
     ModernDashboardView,
     PatchingView,
+    ScriptsView,
     PartitionsView,
     SettingsView,
     SuperView,
@@ -170,6 +171,7 @@ class IkarioApp:
             "patching": PatchingView(self.state),
             "build": BuildView(self.state),
             "settings": SettingsView(self.state),
+            "scripts": ScriptsView(self.state),
         }
         self.views = {
             **leaf_views,

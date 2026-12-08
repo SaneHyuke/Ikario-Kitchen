@@ -142,6 +142,7 @@ class SettingsView(BaseView):
                 page_title(t("settings.title")),
                 ft.Row(
                     [
+                        outlined_button(t("crb.script_manager"), lambda _: state.navigate("scripts"), icon=ft.Icons.CODE),
                         metric_card(t("header.platform"), get_platform_key(), t("settings.platform_hint"), ACCENT),
                         metric_card(t("header.binaries"), f"{ok_count}/{total_count}", t("settings.binaries_hint"), SUCCESS if ok_count == total_count else WARNING),
                     ],

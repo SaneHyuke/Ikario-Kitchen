@@ -412,5 +412,13 @@
   "super.select_images_first": "Seleccione al menos una imagen o complete nombre=ruta.",
   "super.repack_now": "Volver a empaquetar (lpmake)",
   "super.output_required": "Indique la ruta de salida de super.img.",
-  "super.device_size_required": "Falta el tamaño del dispositivo. Inspeccione primero."
+  "super.device_size_required": "Falta el tamaño del dispositivo. Inspeccione primero.",
+  "crb.script_manager": "Gestor de scripts",
+  "crb.scripts": "Scripts",
+  "crb.scripts_dir": "Carpeta de scripts",
+  "crb.select_project_first": "Seleccione un proyecto primero.",
+  "crb.running": "Ejecutando",
+  "crb.finished": "finalizado",
+  "crb.run": "Ejecutar",
+  "crb.no_scripts": "No se encontró ningún script .sh."
 }
