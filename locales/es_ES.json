@@ -401,5 +401,16 @@
   "m3.filter_warn": "Aviso",
   "m3.filter_error": "Error",
   "m3.live": "EN VIVO",
-  "m3.expand_console": "Expandir/contraer consola"
+  "m3.expand_console": "Expandir/contraer consola",
+  "super.extract_images": "Extraer imágenes de super.img",
+  "super.extract_output": "Carpeta para imágenes extraídas",
+  "super.extract_output_required": "Indique la carpeta de salida.",
+  "super.extracting_images": "Extrayendo imágenes de super.img...",
+  "super.extracted_images": "Imágenes extraídas (seleccione las que desea reempaquetar)",
+  "super.extracted_done": "Imágenes extraídas correctamente",
+  "super.no_extracted": "No se encontraron archivos .img.",
+  "super.select_images_first": "Seleccione al menos una imagen o complete nombre=ruta.",
+  "super.repack_now": "Volver a empaquetar (lpmake)",
+  "super.output_required": "Indique la ruta de salida de super.img.",
+  "super.device_size_required": "Falta el tamaño del dispositivo. Inspeccione primero."
 }

@@ -608,6 +608,18 @@ class ModernDashboardView(BaseView):
                             style=m3_button_style("outlined", text_color=AppTheme.TEXT_SECONDARY),
                             on_click=self._clean_project,
                         ),
+                        ft.Button(
+                            self.state.t("super.extract_images"),
+                            icon=ft.Icons.UNARCHIVE,
+                            style=m3_button_style("tonal"),
+                            on_click=lambda _: self.state.navigate("super"),
+                        ),
+                        ft.Button(
+                            self.state.t("super.repack_now"),
+                            icon=ft.Icons.BUILD,
+                            style=m3_button_style("outlined"),
+                            on_click=lambda _: self.state.navigate("super"),
+                        ),
                     ],
                     spacing=10,
                     wrap=True,

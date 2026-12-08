@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Dict
 
 import flet as ft
 
@@ -184,7 +185,7 @@ class PartitionsView(BaseView):
 
 
 class SuperView(BaseView):
-    """Inspeção e repack de super.img com lpdump/lpmake."""
+    """Fluxo completo de super.img: inspecionar -> extrair imagens -> compactar."""
 
     view_key = "super"
 
@@ -192,11 +193,28 @@ class SuperView(BaseView):
         t = self.t
         state = self.state
         project = state.current_project
+        inspection: Dict[str, object] = {}
 
         super_img = input_field(t("super.image"), expand=True)
+        out_dir = input_field(
+            t("super.extract_output"),
+            value=str(project.work_dir / "super_extracted") if project else "",
+            expand=True,
+        )
+        out_img = input_field(
+            t("super.output"),
+            value=str(project.output_dir / "super.new.img") if project else "",
+            expand=True,
+        )
+        device_size = input_field(t("super.device_size"), width=260)
+        group_name = input_field(t("super.group"), value="main", width=200)
         info = ft.Text(t("super.hint"), color=MUTED, size=12, selectable=True)
         groups_text = ft.Text("", color=MUTED, size=12, selectable=True)
-        command_preview = ft.Text("", color=MUTED, size=11, selectable=True)
+        result = ft.Text("", color=MUTED, size=12, selectable=True)
+        progress_label = ft.Text("0%", color=ACCENT, size=12, weight=ft.FontWeight.BOLD)
+        progress_bar = ft.ProgressBar(value=0.0, color=ACCENT, bgcolor="#24242E", bar_height=8)
+        extracted_col = ft.Column(spacing=4)
+        image_checks: list[ft.Checkbox] = []
         table = ft.DataTable(
             columns=[
                 ft.DataColumn(ft.Text(t("super.partition"))),
@@ -206,52 +224,50 @@ class SuperView(BaseView):
             ],
             rows=[],
         )
-        out_img = input_field(
-            t("super.output"),
-            value=str(project.output_dir / "super.new.img") if project else "",
-            expand=True,
-        )
-        device_size = input_field(t("super.device_size"), width=260)
-        group_name = input_field(t("super.group"), value="main", width=200)
-        part_images = input_field(
-            t("super.part_images"),
-            multiline=True,
-            min_lines=4,
-            max_lines=8,
-            value="system=\nvendor=\nproduct=\nsystem_ext=\nodm=",
-        )
+
+        def set_progress(value: float) -> None:
+            progress_bar.value = max(0.0, min(1.0, value))
+            progress_label.value = f"{int(progress_bar.value * 100)}%"
+            state.set_progress(progress_bar.value)
 
         def inspect(_):
             if not super_img.value:
                 state.toast(t("super.required"))
                 return
             state.set_status(t("super.inspecting"))
+            set_progress(0.2)
 
             def work():
                 return state.super_manager.inspect(super_img.value)
 
             def done(res, err):
+                set_progress(1.0 if res else 0.0)
                 if err:
                     state.toast(str(err))
+                    state.log_line(f"[ERRO] {err}", 40)
                     return
+                inspection.clear()
+                inspection.update(res or {})
                 table.rows.clear()
                 for part in res.get("partitions", []):
                     size = part.get("size") or 0
                     table.rows.append(
-                        ft.DataRow(
-                            cells=[
-                                ft.DataCell(ft.Text(str(part.get("name", "")))),
-                                ft.DataCell(ft.Text(str(part.get("group", "")))),
-                                ft.DataCell(ft.Text(f"{size} ({size / 1024 / 1024:.2f} MB)" if size else "-")),
-                                ft.DataCell(ft.Text(str(part.get("readonly", "")))),
-                            ]
-                        )
+                        ft.DataRow(cells=[
+                            ft.DataCell(ft.Text(str(part.get("name", "")))),
+                            ft.DataCell(ft.Text(str(part.get("group", "")))),
+                            ft.DataCell(ft.Text(f"{size} ({int(size) / 1024 / 1024:.1f} MB)" if size else "-")),
+                            ft.DataCell(ft.Text(str(part.get("readonly", "")))),
+                        ])
                     )
                 groups = res.get("groups", [])
                 groups_text.value = "\n".join(
                     f"{g.get('name')}: max={g.get('maximum_size')} flags={g.get('flags')}" for g in groups
                 ) or t("super.no_groups")
+                if groups and groups[0].get("name"):
+                    group_name.value = str(groups[0]["name"])
                 size = res.get("size") or 0
+                if size:
+                    device_size.value = str(size)
                 used = res.get("used") or 0
                 free = res.get("free_estimate")
                 line = f"{t('super.image')}: {res.get('image', '')} | {t('super.size')}: {size}"
@@ -260,100 +276,147 @@ class SuperView(BaseView):
                 if res.get("error"):
                     line += f" | {t('common.warning')}: {res['error']}"
                 info.value = line
-                if size:
-                    device_size.value = str(size)
                 state.set_status(t("super.inspect_done"))
                 state.safe_update()
 
             self.run_bg(work, done=done)
 
-        def partitions_from_field():
+        def extract_images(_):
+            if not super_img.value:
+                state.toast(t("super.required"))
+                return
+            if not out_dir.value:
+                state.toast(t("super.extract_output_required"))
+                return
+            state.set_status(t("super.extracting_images"))
+            set_progress(0.1)
+            state.log_line(f"[..] Extraindo imagens de {super_img.value} -> {out_dir.value}")
+
+            def work():
+                return state.extractor.extract(super_img.value, out_dir.value)
+
+            def done(res, err):
+                set_progress(1.0 if res else 0.0)
+                if err:
+                    state.toast(str(err))
+                    state.log_line(f"[ERRO] {err}", 40)
+                    result.value = str(err)
+                    return
+                extracted_col.controls.clear()
+                image_checks.clear()
+                folder = Path(out_dir.value)
+                images = sorted(folder.rglob("*.img"))
+                for img in images:
+                    try:
+                        size = img.stat().st_size
+                    except Exception:
+                        size = 0
+                    cb = ft.Checkbox(
+                        label=f"{img.name}  ({size / 1024 / 1024:.1f} MB)",
+                        value=True,
+                        data=str(img),
+                    )
+                    image_checks.append(cb)
+                    extracted_col.controls.append(cb)
+                if not image_checks:
+                    extracted_col.controls.append(ft.Text(t("super.no_extracted"), color=MUTED, size=12))
+                result.value = f"{t('super.extracted_done')}: {len(images)}"
+                state.log_line(f"[OK] {len(images)} imagens extraídas em {folder}")
+                state.set_status(t("super.extracted_done"))
+                state.safe_update()
+
+            self.run_bg(work, done=done)
+
+        def selected_images():
             parts = []
-            group = group_name.value.strip() or "main"
-            for line in (part_images.value or "").splitlines():
+            if image_checks:
+                for cb in image_checks:
+                    if cb.value and cb.data:
+                        path = Path(str(cb.data))
+                        parts.append({
+                            "name": path.stem,
+                            "image": str(path),
+                            "group": group_name.value.strip() or "main",
+                            "readonly": True,
+                        })
+                if parts:
+                    return parts
+            # fallback manual "nome=caminho"
+            for line in (manual_images.value or "").splitlines():
                 if "=" not in line:
                     continue
                 name, path = line.split("=", 1)
                 if name.strip() and path.strip():
-                    parts.append({"name": name.strip(), "image": path.strip(), "group": group, "readonly": True})
+                    parts.append({
+                        "name": name.strip(),
+                        "image": path.strip(),
+                        "group": group_name.value.strip() or "main",
+                        "readonly": True,
+                    })
             if not parts:
-                raise ValueError(t("super.part_images_hint"))
+                raise ValueError(t("super.select_images_first"))
             return parts
 
-        def preview(_):
-            try:
-                size = int((device_size.value or "0").strip() or 0)
-                groups = {group_name.value.strip() or "main": size}
-                cmd = state.super_manager.build_lpmake_command(
-                    output=out_img.value or "super.new.img",
-                    device_size=size,
-                    groups=groups,
-                    partitions=partitions_from_field(),
-                )
-                command_preview.value = " ".join(str(c) for c in cmd)
-            except Exception as exc:
-                state.toast(str(exc))
-            state.safe_update()
-
-        def repack(_):
-            if not out_img.value or not device_size.value:
-                state.toast(t("super.required_repack"))
+        def repack_now(_):
+            if not out_img.value:
+                state.toast(t("super.output_required"))
                 return
             state.set_status(t("super.repacking"))
+            set_progress(0.2)
 
             def work():
-                size = int(device_size.value.strip())
+                size = int(device_size.value or inspection.get("size") or 0)
+                if size <= 0:
+                    raise ValueError(t("super.device_size_required"))
                 groups = {group_name.value.strip() or "main": size}
-                return state.super_manager.repack(out_img.value, device_size=size, groups=groups, partitions=partitions_from_field())
+                return state.super_manager.repack(out_img.value, device_size=size, groups=groups, partitions=selected_images())
 
             def done(res, err):
+                set_progress(1.0 if res else 0.0)
                 if err:
                     state.toast(str(err))
+                    state.log_line(f"[ERRO] {err}", 40)
                     return
+                state.log_line(f"[OK] super.img recompactada: {res.get('output', out_img.value)}")
+                state.toast(t("super.repack_done"))
                 state.set_status(t("super.repack_done"))
-                state.toast(f"{t('super.repack_done')}: {res.get('output', out_img.value)}")
+                state.safe_update()
 
             self.run_bg(work, done=done)
 
-        return scroll_column(
-            [
-                page_title(t("super.title")),
-                card(
-                    ft.Column(
-                        [
-                            section_title(t("super.inspect")),
-                            ft.Row(
-                                [super_img, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=self.browse_file(super_img), tooltip=t("common.browse"))],
-                                wrap=True,
-                                spacing=8,
-                            ),
-                            primary_button(t("super.inspect"), inspect, icon=ft.Icons.SEARCH),
-                            info,
-                            groups_text,
-                            ft.Container(content=ft.Column([table], scroll=ft.ScrollMode.AUTO), height=260),
-                        ],
-                        spacing=10,
-                    )
-                ),
-                card(
-                    ft.Column(
-                        [
-                            section_title(t("super.repack")),
-                            ft.Row([device_size, group_name], wrap=True, spacing=10),
-                            part_images,
-                            out_img,
-                            ft.Row(
-                                [
-                                    primary_button(t("super.repack"), repack, icon=ft.Icons.BUILD),
-                                    outlined_button(t("super.preview"), preview, icon=ft.Icons.CODE),
-                                ],
-                                wrap=True,
-                                spacing=10,
-                            ),
-                            command_preview,
-                        ],
-                        spacing=10,
-                    )
-                ),
-            ]
+        manual_images = input_field(
+            t("super.part_images"),
+            multiline=True,
+            min_lines=3,
+            max_lines=6,
+            value="system=\nvendor=\nproduct=\nsystem_ext=\nodm=",
         )
+
+        return scroll_column([
+            page_title(t("super.title")),
+            card(ft.Column([
+                section_title(t("super.inspect")),
+                ft.Row([super_img, ft.IconButton(ft.Icons.FOLDER_OPEN, on_click=self.browse_file(super_img), tooltip=t("common.browse"))], wrap=True, spacing=8),
+                ft.Row([
+                    primary_button(t("super.inspect"), inspect, icon=ft.Icons.SEARCH),
+                    primary_button(t("super.extract_images"), extract_images, icon=ft.Icons.UNARCHIVE),
+                ], wrap=True, spacing=10),
+                info,
+                groups_text,
+                ft.Container(content=ft.Column([table], scroll=ft.ScrollMode.AUTO), height=220),
+                ft.Row([progress_label, progress_bar], spacing=10),
+            ], spacing=10)),
+            card(ft.Column([
+                section_title(t("super.extracted_images")),
+                ft.Row([out_dir, ft.IconButton(ft.Icons.FOLDER, on_click=self.browse_dir(out_dir), tooltip=t("common.browse"))], wrap=True, spacing=8),
+                ft.Container(content=extracted_col, height=180),
+                result,
+            ], spacing=10)),
+            card(ft.Column([
+                section_title(t("super.repack")),
+                ft.Row([device_size, group_name], wrap=True, spacing=10),
+                out_img,
+                manual_images,
+                primary_button(t("super.repack_now"), repack_now, icon=ft.Icons.BUILD),
+            ], spacing=10)),
+        ])

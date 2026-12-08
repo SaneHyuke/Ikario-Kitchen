@@ -401,5 +401,16 @@
   "m3.filter_warn": "Peringatan",
   "m3.filter_error": "Kesalahan",
   "m3.live": "LANGSUNG",
-  "m3.expand_console": "Perluas/ciutkan konsol"
+  "m3.expand_console": "Perluas/ciutkan konsol",
+  "super.extract_images": "Extract images from super.img",
+  "super.extract_output": "Folder for extracted images",
+  "super.extract_output_required": "Set the image output folder.",
+  "super.extracting_images": "Extracting images from super.img...",
+  "super.extracted_images": "Extracted images (select which to repack)",
+  "super.extracted_done": "Images extracted successfully",
+  "super.no_extracted": "No .img files found in the folder.",
+  "super.select_images_first": "Select at least one image or fill name=path.",
+  "super.repack_now": "Repack now (lpmake)",
+  "super.output_required": "Set the super.img output path.",
+  "super.device_size_required": "Device size missing. Inspect the image first."
 }

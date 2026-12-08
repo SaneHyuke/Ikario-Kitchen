@@ -401,5 +401,16 @@
   "m3.filter_warn": "Aviso",
   "m3.filter_error": "Erro",
   "m3.live": "EM DIRETO",
-  "m3.expand_console": "Expandir/recolher consola"
+  "m3.expand_console": "Expandir/recolher consola",
+  "super.extract_images": "Extrair imagens do super.img",
+  "super.extract_output": "Pasta para imagens extraídas",
+  "super.extract_output_required": "Informe a pasta de saída das imagens.",
+  "super.extracting_images": "Extraindo imagens do super.img...",
+  "super.extracted_images": "Imagens extraídas (selecione as que deseja recompactar)",
+  "super.extracted_done": "Imagens extraídas com sucesso",
+  "super.no_extracted": "Nenhuma imagem .img encontrada na pasta.",
+  "super.select_images_first": "Selecione ao menos uma imagem ou preencha nome=caminho.",
+  "super.repack_now": "Compactar novamente (lpmake)",
+  "super.output_required": "Informe o caminho de saída do super.img.",
+  "super.device_size_required": "Tamanho do dispositivo não informado. Inspecione a imagem primeiro."
 }
