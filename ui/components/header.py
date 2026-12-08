@@ -112,7 +112,11 @@ def new_project_dialog(state: AppState) -> ft.AlertDialog:
         focused_border_color=ACCENT,
     )
 
+    # Forward declaration: the dialog is referenced by the button callbacks below.
+    dialog = None
+
     def create(_=None) -> None:
+        nonlocal dialog
         name = (name_field.value or "").strip()
         if not name:
             state.toast(t("dashboard.name_required"))
@@ -123,14 +127,16 @@ def new_project_dialog(state: AppState) -> ft.AlertDialog:
             state.toast(str(exc))
             state.log_line(str(exc), logging.ERROR)
             return
-        close_dialog(state, dialog)
+        if dialog is not None:
+            close_dialog(state, dialog)
         state.rebuild_view()
         state.safe_update()
 
     def cancel(_=None) -> None:
-        close_dialog(state, dialog)
+        if dialog is not None:
+            close_dialog(state, dialog)
 
-    return ft.AlertDialog(
+    dialog = ft.AlertDialog(
         modal=True,
         bgcolor=SURFACE,
         alignment=ft.Alignment(0, -0.2),
@@ -154,6 +160,7 @@ def new_project_dialog(state: AppState) -> ft.AlertDialog:
             ),
         ],
     )
+    return dialog
 
 
 # ---------------------------------------------------------------------------
