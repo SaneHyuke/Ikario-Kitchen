@@ -3,6 +3,13 @@
 Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Não lançado]
+
+### Corrigido
+- `.deb` Linux do CI exigia `GLIBC_2.38` (build no Ubuntu 24.04) e não abria em
+  sistemas com glibc mais antiga (ex.: Linux Mint 21.3, glibc 2.35). O job Linux
+  agora compila em `ubuntu-22.04`.
+
 ## [v0.1.9] — 2026-12-08
 
 ### Mudado
