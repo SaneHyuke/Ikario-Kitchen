@@ -2,17 +2,17 @@
 
 [![Build Windows](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-windows.yml/badge.svg)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-windows.yml)
 [![Build Linux (.deb)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-linux-deb.yml/badge.svg)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-linux-deb.yml)
-[![Build Android (APK)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-android-apk.yml)
 [![Release](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/release.yml/badge.svg)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/release.yml)
 
-**Ikario Kitchen** é uma ROM Kitchen moderna e multiplataforma, inspirada no fluxo do CRB Kitchen 4.x, com foco em uma interface limpa (Dark Mode), modularidade e automação de build.
+**Ikario Kitchen** é uma ROM Kitchen moderna para desktop, inspirada nos fluxos do CRB Kitchen 4.x e do MIO Kitchen, com foco em uma interface limpa (Material 3 Expressive), modularidade e automação de build.
 
-> Stack principal: **Python 3.11+ + Flet** (UI e motor no mesmo codebase), com binários externos separados por plataforma.
+> Stack principal: **Python 3.11+ + PySide6 (Qt)** no desktop (Windows/Linux). O motor é Python puro e os binários externos ficam separados por plataforma.
 
 ## ✨ Recursos (base do projeto)
 
-- **Multiplataforma (alvo):** Windows (`.exe`/portátil), Linux (`.deb`) e Android (`.apk`).
-- **UI moderna (estilo CRB 4.x):** tema dark (`#121212` / `#1E1E1E`), destaque `#00A8E8`, navegação lateral, cards e painel de logs em tempo real.
+- **Desktop:** Windows (`.exe`/portátil) e Linux (`.deb`).
+- **UI moderna:** Material 3 Expressive dark (verde-menta `#52DFB0`), barra lateral de navegação, cards tonais e console de logs em tempo real.
+- **UI legada:** a interface Flet anterior permanece em `ui/` como referência (o Android/APK é legado).
 - **Gerenciador de projetos:** criar, abrir, limpar e alternar projetos (`projects/<nome>/input|work|output`).
 - **Extração inteligente (auto-detecção):** `.zip`, `.tar`, `.tar.md5`, `.ozip` (hook), `payload.bin`, `super.img` e imagens `.img`.
 - **Partições / FS:** detecção e extração/repack para **EROFS**, **EXT4** e **F2FS** (via ferramentas externas).
@@ -27,7 +27,8 @@
 ```text
 Ikario-Kitchen/
 ├── core/                 # Motor (projetos, extração, partições, boot, build, binários)
-├── ui/                   # Interface Flet (app + componentes)
+├── ui_qt/                # Interface atual em PySide6 (tema, views, componentes)
+├── ui/                   # Interface Flet legada (referência)
 ├── binaries/             # Binários externos por plataforma
 │   ├── windows/
 │   ├── linux_x64/
@@ -35,9 +36,9 @@ Ikario-Kitchen/
 ├── projects/             # Projetos de ROM (ignorado no git, exceto .gitkeep)
 ├── plugins/              # Extensões futuras
 ├── locales/              # Traduções (pt_BR, en_US, es_ES)
-├── scripts/              # Scripts de empacotamento (ex: build_deb.sh)
+├── scripts/              # Scripts de empacotamento (ex: build_deb_qt.sh)
 ├── assets/               # Ícones/recursos
-└── .github/workflows/    # CI/CD (Windows, Linux .deb, Android APK, Release)
+└── .github/workflows/    # CI/CD (Windows, Linux .deb, Release)
 ```
 
 ## 🚀 Como rodar (desenvolvimento)
@@ -75,10 +76,10 @@ Veja `binaries/manifest.example.json` para um formato de manifesto de download.
 ## 🧱 Build / Empacotamento (CI)
 
 Workflows em `.github/workflows/`:
-- `build-windows.yml`: build Windows (Flet) + artefato ZIP
-- `build-linux-deb.yml`: build Linux (Flet) + pacote `.deb`
-- `build-android-apk.yml`: build Android APK (Flet)
+- `build-windows.yml`: PyInstaller no Windows + artefato ZIP portátil
+- `build-linux-deb.yml`: PyInstaller no Linux + pacote `.deb`
 - `release.yml`: cria Release no GitHub (tag `v*` ou manual) e anexa os artefatos
+- `build-android-apk.yml`: legado (Flet/Android), apenas manual
 
 ### Gerar release
 Crie uma tag e envie:
@@ -87,7 +88,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-## ⚠️ Notas importantes (Android/ROM)
+## ⚠️ Notas importantes (ROM)
 
 - Operações de ROM exigem binários compatíveis com a arquitetura/OS (coloque em `binaries/<plataforma>/` ou no PATH).
 - No Android, manipular `super.img` grandes pode exigir permissões de armazenamento e binários `aarch64` estáticos.

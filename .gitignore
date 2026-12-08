@@ -45,3 +45,6 @@ binaries/android_arm64/*
 *.tar.md5
 *.img
 *.bin
+
+# PyInstaller
+*.spec
