@@ -96,10 +96,10 @@ class Extractor:
 
     def _extract_super(self, src: Path, out: Path) -> Dict[str, object]:
         ensure_dir(out)
-        lpunpack = self.binaries.resolve("lpunpack")
-        if not lpunpack.exists:
+        lpunpack = self.binaries.ensure_tool("lpunpack")
+        if not lpunpack:
             raise RuntimeError("lpunpack not found. Add it via Settings > Binaries.")
-        run_cmd([lpunpack.path, src, out])
+        run_cmd([lpunpack, src, out])
         log.info("super.img unpacked to %s", out)
         return {"type": "super_img", "output": str(out), "images": self.list_images(out)}
 

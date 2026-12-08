@@ -21,8 +21,8 @@ class SuperManager:
         img = Path(super_image)
         if not img.exists():
             raise FileNotFoundError(f"super image not found: {img}")
-        lpdump = self.binaries.resolve("lpdump")
-        if not lpdump.exists:
+        lpdump_path = self.binaries.ensure_tool("lpdump")
+        if not lpdump_path:
             # Fallback: basic info only
             size = img.stat().st_size
             return {
@@ -35,7 +35,7 @@ class SuperManager:
             }
 
         # Try JSON first
-        proc = run_cmd([lpdump.path, "--json", img], check=False)
+        proc = run_cmd([lpdump_path, "--json", img], check=False)
         if proc.returncode == 0 and proc.stdout.strip().startswith("{"):
             try:
                 data = json.loads(proc.stdout)
@@ -44,7 +44,7 @@ class SuperManager:
                 log.warning("Failed to parse lpdump JSON: %s", e)
 
         # Fallback to text
-        proc = run_cmd([lpdump.path, img], check=False)
+        proc = run_cmd([lpdump_path, img], check=False)
         if proc.returncode != 0:
             raise RuntimeError(f"lpdump failed: {proc.stdout}")
         return self._parse_lpdump_text(proc.stdout, img)
@@ -182,8 +182,8 @@ class SuperManager:
         sparse: bool = True,
     ) -> List[str]:
         """Build an lpmake command. partitions: [{name, group, image, readonly}]"""
-        lpmake = self.binaries.resolve("lpmake")
-        tool = str(lpmake.path) if lpmake.exists and lpmake.path else "lpmake"
+        lpmake = self.binaries.ensure_tool("lpmake")
+        tool = str(lpmake) if lpmake else "lpmake"
         groups = groups or {"main": device_size}
         partitions = partitions or []
 

@@ -18,9 +18,9 @@
   },
   "linux_x64": {
     "magiskboot": "",
-    "lpunpack": "",
-    "lpmake": "",
-    "lpdump": "",
+    "lpunpack": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpunpack",
+    "lpmake": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpmake",
+    "lpdump": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpdump",
     "mkfs.erofs": "",
     "extract.erofs": "",
     "simg2img": "",

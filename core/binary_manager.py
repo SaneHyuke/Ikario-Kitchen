@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import requests
-
+# requests is imported lazily inside download_tool(): importing it at startup
+# costs ~0.6-0.7s and most app launches never download anything.
 from .config import BINARIES_DIR, ROOT_DIR, ensure_app_dirs, get_platform_key, platform_bin_dir
 from .logger import get_logger
 
@@ -120,6 +120,8 @@ class BinaryManager:
         return json.loads(manifest_path.read_text(encoding="utf-8"))
 
     def download_tool(self, name: str, url: str, timeout: int = 60) -> Path:
+        import requests  # lazy: avoid ~0.7s startup cost when no download is needed
+
         dest = self.bin_dir / self.tool_filename(name)
         dest.parent.mkdir(parents=True, exist_ok=True)
         log.info("Downloading %s -> %s", url, dest)
@@ -148,6 +150,30 @@ class BinaryManager:
             except Exception as e:
                 log.error("Failed to download %s: %s", name, e)
         return installed
+
+    def ensure_tool(self, name: str, auto_download: bool = True) -> Optional[Path]:
+        """Return the tool path, downloading it from the manifest when missing.
+
+        The manifest is `binaries/manifest.json` (see manifest.example.json).
+        Downloads only happen when the tool is actually needed.
+        """
+        status = self.resolve(name)
+        if status.exists and status.path:
+            return status.path
+        if not auto_download:
+            return None
+        manifest_path = self.base_dir / "manifest.json"
+        if not manifest_path.exists():
+            return None
+        try:
+            manifest = self.load_manifest(manifest_path)
+            url = (manifest.get(self.platform_key) or {}).get(name)
+            if not url:
+                return None
+            return self.download_tool(name, url)
+        except Exception as e:
+            log.error("Could not auto-install %s: %s", name, e)
+            return None
 
     def summary(self) -> Dict[str, Dict[str, object]]:
         out: Dict[str, Dict[str, object]] = {}
