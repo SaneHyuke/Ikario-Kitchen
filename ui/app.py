@@ -12,7 +12,7 @@ from typing import Dict
 import flet as ft
 
 from core.config import APP_NAME, VERSION, ensure_app_dirs, get_platform_key
-from ui.components.header import build_header, normalize_view
+from ui.components.header import GROUP_VIEWS, build_header, normalize_view
 from ui.components.log_console import LogConsole
 from ui.components.project_inspector import ProjectInspector
 from ui.components.sidebar import Sidebar  # mantido para compatibilidade de imports
@@ -210,7 +210,12 @@ class IkarioApp:
 
     def _rebuild_content(self) -> None:
         key = self.state.current_view
-        view = self.views.get(key)
+        # Leaf views belonging to a group are rendered through the group
+        # container so the sub-tabs (Extrator / Partições / Super / Boot,
+        # Debloater / Patching / Build) remain visible.
+        group = next((g for g, keys in GROUP_VIEWS.items() if key in keys), None)
+        view_key = group if group and group in self.views else key
+        view = self.views.get(view_key)
         if view is None or self.content_area is None:
             return
         try:
@@ -223,7 +228,13 @@ class IkarioApp:
 
     # ---------------- navegação ----------------
     def show_view(self, key: str) -> None:
-        key = normalize_view(key)
+        # Group keys (firmware/mods) must render their group view so the
+        # sub-tabs (including Super.img) stay visible. Only leaf keys are
+        # normalized when the caller passes an alias.
+        if key in GROUP_VIEWS and key not in self.views:
+            return
+        if key not in self.views:
+            key = normalize_view(key)
         if key not in self.views:
             return
         self.state.current_view = key
