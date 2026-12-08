@@ -5,14 +5,13 @@ from typing import Dict
 
 import flet as ft
 
-from ui.components.header import GROUP_VIEWS
 from ui.theme import PRIMARY, chip
 from ui.views.base_view import BaseView
 
 
 class FirmwareView(BaseView):
     view_key = "firmware"
-    keys = GROUP_VIEWS["firmware"]
+    keys = ("extractor", "partitions", "super", "boot")
     labels = ("extractor", "partitions", "super", "boot")
     icons = (
         ft.Icons.FOLDER_ZIP_OUTLINED,

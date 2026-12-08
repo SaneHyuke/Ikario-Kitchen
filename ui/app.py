@@ -32,6 +32,8 @@ from ui.views import (
     BuildView,
     DashboardView,
     ExtractorView,
+    FilesExplorerView,
+    FilesGroupView,
     FirmwareView,
     ModsView,
     ModernDashboardView,
@@ -172,9 +174,11 @@ class IkarioApp:
             "build": BuildView(self.state),
             "settings": SettingsView(self.state),
             "scripts": ScriptsView(self.state),
+            "explorer": FilesExplorerView(self.state),
         }
         self.views = {
             **leaf_views,
+            "files": FilesGroupView(self.state, leaf_views),
             "firmware": FirmwareView(self.state, leaf_views),
             "mods": ModsView(self.state, leaf_views),
         }
@@ -230,11 +234,9 @@ class IkarioApp:
 
     # ---------------- navegação ----------------
     def show_view(self, key: str) -> None:
-        # Group keys (firmware/mods) must render their group view so the
-        # sub-tabs (including Super.img) stay visible. Only leaf keys are
-        # normalized when the caller passes an alias.
-        if key in GROUP_VIEWS and key not in self.views:
-            return
+        # Group keys with their own container ("files", "scripts", ...) are
+        # rendered directly; aliases such as "bootlab"/"afp" fall back to the
+        # first leaf view of the group.
         if key not in self.views:
             key = normalize_view(key)
         if key not in self.views:

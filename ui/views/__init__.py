@@ -4,6 +4,7 @@ from ui.views.boot_view import BootView
 from ui.views.build_view import BuildView
 from ui.views.dashboard_view import DashboardView
 from ui.views.extractor_view import ExtractorView
+from ui.views.files_view import FilesExplorerView, FilesGroupView
 from ui.views.firmware_view import FirmwareView
 from ui.views.modern_dashboard_view import ModernDashboardView
 from ui.views.mods_view import ModsView
@@ -20,6 +21,8 @@ __all__ = [
     "FirmwareView",
     "ModsView",
     "ExtractorView",
+    "FilesExplorerView",
+    "FilesGroupView",
     "PartitionsView",
     "SuperView",
     "BootView",

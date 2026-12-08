@@ -39,16 +39,22 @@ from ui.theme import (
 # Grupos de navegação: aba superior -> views existentes.
 GROUP_VIEWS: Dict[str, Tuple[str, ...]] = {
     "dashboard": ("dashboard",),
-    "firmware": ("extractor", "partitions", "super", "boot"),
-    "mods": ("tweaks", "patching", "build"),
+    "files": ("extractor", "partitions", "super", "explorer"),
+    "build": ("build",),
+    "bootlab": ("boot",),
+    "afp": ("patching",),
+    "scripts": ("scripts",),
     "settings": ("settings",),
 }
 GROUP_DEFAULT: Dict[str, str] = {key: views[0] for key, views in GROUP_VIEWS.items()}
 
 TABS: Tuple[Tuple[str, str, object], ...] = (
-    ("dashboard", "nav.dashboard", ft.Icons.SPACE_DASHBOARD_ROUNDED),
-    ("firmware", "nav.firmware", ft.Icons.MEMORY),
-    ("mods", "nav.mods", ft.Icons.TUNE),
+    ("dashboard", "nav.project", ft.Icons.SPACE_DASHBOARD_ROUNDED),
+    ("files", "nav.files", ft.Icons.FOLDER_OPEN),
+    ("build", "nav.build", ft.Icons.BUILD),
+    ("bootlab", "nav.bootlab", ft.Icons.MEMORY),
+    ("afp", "nav.afp", ft.Icons.SECURITY),
+    ("scripts", "nav.scripts", ft.Icons.CODE),
     ("settings", "nav.settings", ft.Icons.SETTINGS_OUTLINED),
 )
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import flet as ft
 
-from ui.theme import MUTED, card, divider, input_field, outlined_button, page_title, primary_button, scroll_column, section_title
+from ui.theme import ACCENT, MUTED, card, chip, divider, input_field, outlined_button, page_title, primary_button, scroll_column, section_title
 from ui.views.base_view import BaseView
 
 
@@ -121,56 +121,105 @@ class BuildView(BaseView):
 
             self.run_bg(work, done=lambda res, err: self._done(err, t("build.super_done")))
 
+        package_card = card(
+            ft.Column(
+                [
+                    section_title(t("build.flashable")),
+                    ft.Row(
+                        [slot, ft.Text(f"{t('build.slot_hint')}", size=11, color=MUTED)],
+                        wrap=True,
+                        spacing=10,
+                    ),
+                    images_field,
+                    out_zip,
+                    primary_button(t("build.build_zip"), build_zip, icon=ft.Icons.ARCHIVE),
+                    divider(),
+                    out_tar,
+                    outlined_button(t("build.build_tar"), build_tar, icon=ft.Icons.ARCHIVE),
+                    ft.Text(t("build.zip_hint"), size=11, color=MUTED),
+                ],
+                spacing=10,
+            )
+        )
+        image_card = card(
+            ft.Column(
+                [
+                    section_title(t("build.partition_section")),
+                    ft.Row(
+                        [source_dir, ft.IconButton(ft.Icons.FOLDER, on_click=self.browse_dir(source_dir), tooltip=t("common.browse"))],
+                        wrap=True,
+                        spacing=8,
+                    ),
+                    ft.Row([part_fs, label], wrap=True, spacing=10),
+                    part_image,
+                    primary_button(t("build.build_partition"), build_partition, icon=ft.Icons.BUILD),
+                ],
+                spacing=10,
+            )
+        )
+        super_card = card(
+            ft.Column(
+                [
+                    section_title(t("build.super_section")),
+                    super_images,
+                    super_out,
+                    primary_button(t("build.build_super"), build_super, icon=ft.Icons.LAYERS),
+                ],
+                spacing=10,
+            )
+        )
+        boot_card = card(
+            ft.Column(
+                [
+                    section_title(t("build.boot_section")),
+                    ft.Text(t("build.boot_hint"), size=12, color=MUTED),
+                    primary_button(t("build.open_bootlab"), lambda _: state.navigate("boot"), icon=ft.Icons.MEMORY),
+                ],
+                spacing=10,
+            )
+        )
+
+        cards = {
+            "package": package_card,
+            "image": image_card,
+            "super": super_card,
+            "boot": boot_card,
+        }
+        mode = {"value": "package"}
+        chips_row = ft.Row(wrap=True, spacing=8)
+
+        def select_mode(key: str) -> None:
+            mode["value"] = key
+            for card_key, control in cards.items():
+                control.visible = card_key == key
+            chips_row.controls.clear()
+            for card_key, label_key, icon in (
+                ("package", "build.mode_package", ft.Icons.INVENTORY_2_OUTLINED),
+                ("image", "build.mode_image", ft.Icons.STORAGE_OUTLINED),
+                ("super", "build.mode_super", ft.Icons.LAYERS_OUTLINED),
+                ("boot", "build.mode_boot", ft.Icons.MEMORY_OUTLINED),
+            ):
+                chips_row.controls.append(
+                    chip(
+                        t(label_key),
+                        icon=icon,
+                        selected=card_key == key,
+                        color=ACCENT,
+                        on_click=lambda _e, k=card_key: select_mode(k),
+                    )
+                )
+            state.safe_update()
+
+        select_mode("package")
+
         return scroll_column(
             [
                 page_title(t("build.title")),
-                card(
-                    ft.Column(
-                        [
-                            section_title(t("build.flashable")),
-                            ft.Row(
-                                [slot, ft.Text(f"{t('build.slot_hint')}", size=11, color=MUTED)],
-                                wrap=True,
-                                spacing=10,
-                            ),
-                            images_field,
-                            out_zip,
-                            primary_button(t("build.build_zip"), build_zip, icon=ft.Icons.ARCHIVE),
-                            divider(),
-                            out_tar,
-                            outlined_button(t("build.build_tar"), build_tar, icon=ft.Icons.ARCHIVE),
-                            ft.Text(t("build.zip_hint"), size=11, color=MUTED),
-                        ],
-                        spacing=10,
-                    )
-                ),
-                card(
-                    ft.Column(
-                        [
-                            section_title(t("build.partition_section")),
-                            ft.Row(
-                                [source_dir, ft.IconButton(ft.Icons.FOLDER, on_click=self.browse_dir(source_dir), tooltip=t("common.browse"))],
-                                wrap=True,
-                                spacing=8,
-                            ),
-                            ft.Row([part_fs, label], wrap=True, spacing=10),
-                            part_image,
-                            primary_button(t("build.build_partition"), build_partition, icon=ft.Icons.BUILD),
-                        ],
-                        spacing=10,
-                    )
-                ),
-                card(
-                    ft.Column(
-                        [
-                            section_title(t("build.super_section")),
-                            super_images,
-                            super_out,
-                            primary_button(t("build.build_super"), build_super, icon=ft.Icons.LAYERS),
-                        ],
-                        spacing=10,
-                    )
-                ),
+                ft.Row([chips_row], wrap=True),
+                package_card,
+                image_card,
+                super_card,
+                boot_card,
                 ft.Container(content=status, padding=ft.Padding.symmetric(horizontal=4)),
             ]
         )

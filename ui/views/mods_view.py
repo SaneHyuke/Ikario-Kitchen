@@ -5,14 +5,13 @@ from typing import Dict
 
 import flet as ft
 
-from ui.components.header import GROUP_VIEWS
 from ui.theme import PRIMARY, chip
 from ui.views.base_view import BaseView
 
 
 class ModsView(BaseView):
     view_key = "mods"
-    keys = GROUP_VIEWS["mods"]
+    keys = ("tweaks", "patching", "build")
     labels = ("tweaks", "patching", "build")
     icons = (
         ft.Icons.CLEANING_SERVICES_OUTLINED,
