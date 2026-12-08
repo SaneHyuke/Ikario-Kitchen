@@ -50,7 +50,6 @@ GROUP_VIEWS: Dict[str, Tuple[str, ...]] = {
 GROUP_DEFAULT: Dict[str, str] = {key: views[0] for key, views in GROUP_VIEWS.items()}
 
 TABS: Tuple[Tuple[str, str, object], ...] = (
-    ("dashboard", "nav.tab_project", ft.Icons.SPACE_DASHBOARD_ROUNDED),
     ("files", "nav.tab_files", ft.Icons.FOLDER_OPEN),
     ("build", "nav.tab_build", ft.Icons.BUILD),
     ("bootlab", "nav.tab_bootlab", ft.Icons.MEMORY),
