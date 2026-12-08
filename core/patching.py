@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -60,7 +61,14 @@ class PatchingManager:
         tool = self.binaries.resolve("zipalign")
         if not tool.exists:
             raise RuntimeError("zipalign not found. Add it in Settings > Binaries.")
-        run_cmd([tool.path, "-p", "-f", str(align), inp, out])
+        # The Android build-tools zipalign links against libc++.so shipped next
+        # to it in the binaries folder.
+        env = None
+        if tool.path is not None:
+            lib_dir = str(tool.path.parent)
+            current = os.environ.get("LD_LIBRARY_PATH", "")
+            env = {"LD_LIBRARY_PATH": lib_dir + (os.pathsep + current if current else "")}
+        run_cmd([tool.path, "-p", "-f", str(align), inp, out], env=env)
         log.info("Zipaligned: %s", out)
         return {"input": str(inp), "output": str(out), "align": align}
 
@@ -115,11 +123,36 @@ class PatchingManager:
     def _smali(self) -> Path:
         return self._jar_tool("smali")
 
+    def _jar_classpath(self, jar: Path) -> str:
+        """Classpath com o jar principal e as dependências smali_dep_*.jar."""
+        entries = [str(jar)]
+        try:
+            for dep in sorted(jar.parent.glob("smali_dep_*.jar")):
+                entries.append(str(dep))
+        except Exception:
+            pass
+        return os.pathsep.join(entries)
+
+    def _jar_main_class(self, jar: Path, fallback: str) -> str:
+        """Read Main-Class from the jar manifest (smali 2.x jars lack it)."""
+        import zipfile
+
+        try:
+            with zipfile.ZipFile(jar) as z:
+                manifest = z.read("META-INF/MANIFEST.MF").decode("utf-8", "ignore")
+            for line in manifest.splitlines():
+                if line.lower().startswith("main-class:"):
+                    return line.split(":", 1)[1].strip()
+        except Exception:
+            pass
+        return fallback
+
     def decompile_dex_jar(self, jar_path: str | Path, out_dir: str | Path, api: Optional[int] = None) -> Dict[str, object]:
         jar = Path(jar_path)
         out = ensure_dir(Path(out_dir))
         baksmali = self._baksmali()
-        cmd = [self._java(), "-jar", baksmali, "d", str(jar), "-o", str(out)]
+        main_class = self._jar_main_class(baksmali, "org.jf.baksmali.Main")
+        cmd = [self._java(), "-cp", self._jar_classpath(baksmali), main_class, "d", str(jar), "-o", str(out)]
         if api:
             cmd += ["--api", str(api)]
         run_cmd(cmd)
@@ -130,7 +163,8 @@ class PatchingManager:
         out = Path(out_dex)
         ensure_dir(out.parent)
         smali = self._smali()
-        cmd = [self._java(), "-jar", smali, "a", str(smali_dir), "-o", str(out)]
+        main_class = self._jar_main_class(smali, "org.jf.smali.Main")
+        cmd = [self._java(), "-cp", self._jar_classpath(smali), main_class, "a", str(smali_dir), "-o", str(out)]
         if api:
             cmd += ["-a", str(api)]
         run_cmd(cmd)

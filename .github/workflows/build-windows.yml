@@ -23,13 +23,17 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
+      - name: Fetch platform binaries
+        shell: pwsh
+        run: python scripts/fetch_binaries.py
+
       - name: Build Windows app (PyInstaller)
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --windowed --name IkarioKitchen `
             --add-data "locales;locales" `
             --add-data "assets;assets" `
-            --add-data "binaries/manifest.json;binaries" `
+            --add-data "binaries;binaries" `
             main.py
 
       - name: Package portable ZIP

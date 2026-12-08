@@ -119,34 +119,84 @@ class BinaryManager:
     def load_manifest(self, manifest_path: Path) -> Dict:
         return json.loads(manifest_path.read_text(encoding="utf-8"))
 
-    def download_tool(self, name: str, url: str, timeout: int = 60) -> Path:
+    def download_tool(self, name: str, spec, timeout: int = 300) -> Path:
+        """Download/install a tool.
+
+        ``spec`` is either a URL string or a dict:
+            {"url": "...", "archive": "zip"|"tar.gz"|"tar.xz", "member": "path/inside"}
+        """
         import requests  # lazy: avoid ~0.7s startup cost when no download is needed
+
+        if isinstance(spec, dict):
+            url = str(spec.get("url") or "")
+            archive = spec.get("archive")
+            member = spec.get("member")
+        else:
+            url, archive, member = str(spec), None, None
+        if not url:
+            raise ValueError(f"No download URL configured for {name}")
 
         dest = self.bin_dir / self.tool_filename(name)
         dest.parent.mkdir(parents=True, exist_ok=True)
         log.info("Downloading %s -> %s", url, dest)
-        with requests.get(url, stream=True, timeout=timeout) as r:
-            r.raise_for_status()
-            tmp = dest.with_suffix(dest.suffix + ".part")
-            with open(tmp, "wb") as f:
-                for chunk in r.iter_content(chunk_size=1024 * 256):
-                    if chunk:
-                        f.write(chunk)
-            tmp.replace(dest)
+
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "download"
+            with requests.get(url, stream=True, timeout=timeout) as r:
+                r.raise_for_status()
+                with open(raw, "wb") as f:
+                    for chunk in r.iter_content(chunk_size=1024 * 256):
+                        if chunk:
+                            f.write(chunk)
+
+            if archive:
+                if not member:
+                    raise ValueError(f"Archive for {name} needs a 'member' entry")
+                if archive == "zip":
+                    import zipfile
+
+                    with zipfile.ZipFile(raw) as z:
+                        with z.open(str(member)) as src, open(dest, "wb") as out:
+                            out.write(src.read())
+                elif archive in ("tar.gz", "tgz", "tar.xz", "tar.bz2", "tar"):
+                    import tarfile
+
+                    mode = "r:*"
+                    with tarfile.open(raw, mode) as t:
+                        src = t.extractfile(str(member))
+                        if src is None:
+                            raise FileNotFoundError(f"{member} not found in {url}")
+                        with src, open(dest, "wb") as out:
+                            out.write(src.read())
+                else:
+                    raise ValueError(f"Unsupported archive type: {archive}")
+            else:
+                raw.replace(dest)
+
         self.ensure_executable(dest)
         log.info("Tool ready: %s", dest)
         return dest
 
     def install_from_manifest(self, manifest_path: Path) -> List[Path]:
-        """Manifest format: {"windows": {"magiskboot": "https://..."}, "linux_x64": {...}}"""
+        """Install missing tools for the current platform from a manifest.
+
+        Manifest format:
+            {"windows": {"magiskboot": "https://..."},
+             "linux_x64": {"payload-dumper-go": {"url": "...", "archive": "tar.gz", "member": "payload-dumper-go"}}}
+        """
         manifest = self.load_manifest(manifest_path)
         platform_map = manifest.get(self.platform_key, {})
         installed: List[Path] = []
-        for name, url in platform_map.items():
-            if not url:
+        for name, spec in platform_map.items():
+            if not spec:
+                continue
+            if self.resolve(name).exists:
+                log.info("Tool already available: %s", name)
                 continue
             try:
-                installed.append(self.download_tool(name, url))
+                installed.append(self.download_tool(name, spec))
             except Exception as e:
                 log.error("Failed to download %s: %s", name, e)
         return installed

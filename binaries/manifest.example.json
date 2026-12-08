@@ -9,15 +9,39 @@
     "simg2img": "",
     "img2simg": "",
     "7z": "",
-    "payload-dumper-go": "",
-    "zipalign": "",
-    "apksigner": "",
+    "payload-dumper-go": {
+      "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_windows_amd64.tar.gz",
+      "archive": "tar.gz",
+      "member": "payload-dumper-go.exe"
+    },
+    "zipalign": {
+      "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
+      "archive": "zip",
+      "member": "android-14/zipalign.exe"
+    },
+    "apksigner": {
+      "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
+      "archive": "zip",
+      "member": "android-14/lib/apksigner.jar"
+    },
     "signapk": "",
-    "baksmali": "",
-    "smali": ""
+    "baksmali": "https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar",
+    "smali": "https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar",
+    "smali_dep_util.jar": "https://repo1.maven.org/maven2/org/smali/util/2.5.2/util-2.5.2.jar",
+    "smali_dep_dexlib2.jar": "https://repo1.maven.org/maven2/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar",
+    "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
+    "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
+    "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+    "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
+    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
+    "smali_dep_antlr.jar": "https://repo1.maven.org/maven2/org/antlr/antlr/3.5.2/antlr-3.5.2.jar"
   },
   "linux_x64": {
-    "magiskboot": "",
+    "magiskboot": {
+      "url": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+      "archive": "zip",
+      "member": "lib/x86_64/libmagiskboot.so"
+    },
     "lpunpack": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpunpack",
     "lpmake": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpmake",
     "lpdump": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpdump",
@@ -25,15 +49,44 @@
     "extract.erofs": "",
     "simg2img": "",
     "img2simg": "",
-    "payload-dumper-go": "",
-    "zipalign": "",
-    "apksigner": "",
+    "payload-dumper-go": {
+      "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_amd64.tar.gz",
+      "archive": "tar.gz",
+      "member": "payload-dumper-go"
+    },
+    "zipalign": {
+      "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+      "archive": "zip",
+      "member": "android-14/zipalign"
+    },
+    "apksigner": {
+      "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+      "archive": "zip",
+      "member": "android-14/lib/apksigner.jar"
+    },
     "signapk": "",
-    "baksmali": "",
-    "smali": ""
+    "baksmali": "https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar",
+    "smali": "https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar",
+    "libc++.so": {
+      "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+      "archive": "zip",
+      "member": "android-14/lib64/libc++.so"
+    },
+    "smali_dep_util.jar": "https://repo1.maven.org/maven2/org/smali/util/2.5.2/util-2.5.2.jar",
+    "smali_dep_dexlib2.jar": "https://repo1.maven.org/maven2/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar",
+    "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
+    "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
+    "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+    "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
+    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
+    "smali_dep_antlr.jar": "https://repo1.maven.org/maven2/org/antlr/antlr/3.5.2/antlr-3.5.2.jar"
   },
   "android_arm64": {
-    "magiskboot": "",
+    "magiskboot": {
+      "url": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+      "archive": "zip",
+      "member": "lib/arm64-v8a/libmagiskboot.so"
+    },
     "lpunpack": "",
     "lpmake": "",
     "lpdump": "",
@@ -41,11 +94,23 @@
     "extract.erofs": "",
     "simg2img": "",
     "img2simg": "",
-    "payload-dumper-go": "",
+    "payload-dumper-go": {
+      "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_arm64.tar.gz",
+      "archive": "tar.gz",
+      "member": "payload-dumper-go"
+    },
     "zipalign": "",
     "apksigner": "",
     "signapk": "",
-    "baksmali": "",
-    "smali": ""
+    "baksmali": "https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar",
+    "smali": "https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar",
+    "smali_dep_util.jar": "https://repo1.maven.org/maven2/org/smali/util/2.5.2/util-2.5.2.jar",
+    "smali_dep_dexlib2.jar": "https://repo1.maven.org/maven2/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar",
+    "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
+    "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
+    "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+    "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
+    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
+    "smali_dep_antlr.jar": "https://repo1.maven.org/maven2/org/antlr/antlr/3.5.2/antlr-3.5.2.jar"
   }
 }
