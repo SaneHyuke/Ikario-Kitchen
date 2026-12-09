@@ -137,15 +137,23 @@ class PatchingManager:
         return os.pathsep.join(entries)
 
     def _jar_main_class(self, jar: Path, fallback: str) -> str:
-        """Read Main-Class from the jar manifest (smali 2.x jars lack it)."""
+        """Read Main-Class from the jar manifest or detect the smali package."""
         import zipfile
 
         try:
             with zipfile.ZipFile(jar) as z:
-                manifest = z.read("META-INF/MANIFEST.MF").decode("utf-8", "ignore")
+                names = z.namelist()
+                manifest = ""
+                if "META-INF/MANIFEST.MF" in names:
+                    manifest = z.read("META-INF/MANIFEST.MF").decode("utf-8", "ignore")
             for line in manifest.splitlines():
                 if line.lower().startswith("main-class:"):
                     return line.split(":", 1)[1].strip()
+            # smali 3.x ships without Main-Class but under com.android.tools.smali
+            if any(n.startswith("com/android/tools/smali/baksmali/") for n in names):
+                return "com.android.tools.smali.baksmali.Main"
+            if any(n.startswith("com/android/tools/smali/smali/") for n in names):
+                return "com.android.tools.smali.smali.Main"
         except Exception:
             pass
         return fallback

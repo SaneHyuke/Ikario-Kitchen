@@ -4,7 +4,7 @@
     "lpunpack": "",
     "lpmake": "",
     "lpdump": "",
-    "mkfs.erofs": "",
+    "mkfs.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/mkfs.erofs.exe",
     "extract.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/extract.erofs.exe",
     "simg2img": "",
     "img2simg": "",
@@ -25,16 +25,15 @@
       "member": "android-14/lib/apksigner.jar"
     },
     "signapk": "",
-    "baksmali": "https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar",
-    "smali": "https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar",
-    "smali_dep_util.jar": "https://repo1.maven.org/maven2/org/smali/util/2.5.2/util-2.5.2.jar",
-    "smali_dep_dexlib2.jar": "https://repo1.maven.org/maven2/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar",
+    "baksmali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+    "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
+    "smali_dep_util.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+    "smali_dep_dexlib2.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
     "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
     "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
     "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
     "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
-    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
-    "smali_dep_antlr.jar": "https://repo1.maven.org/maven2/org/antlr/antlr/3.5.2/antlr-3.5.2.jar"
+    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar"
   },
   "linux_x64": {
     "magiskboot": {
@@ -45,7 +44,7 @@
     "lpunpack": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpunpack",
     "lpmake": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpmake",
     "lpdump": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpdump",
-    "mkfs.erofs": "",
+    "mkfs.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/mkfs.erofs",
     "extract.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/extract.erofs",
     "simg2img": "",
     "img2simg": "",
@@ -65,21 +64,20 @@
       "member": "android-14/lib/apksigner.jar"
     },
     "signapk": "",
-    "baksmali": "https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar",
-    "smali": "https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar",
+    "baksmali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+    "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
     "libc++.so": {
       "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
       "archive": "zip",
       "member": "android-14/lib64/libc++.so"
     },
-    "smali_dep_util.jar": "https://repo1.maven.org/maven2/org/smali/util/2.5.2/util-2.5.2.jar",
-    "smali_dep_dexlib2.jar": "https://repo1.maven.org/maven2/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar",
+    "smali_dep_util.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+    "smali_dep_dexlib2.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
     "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
     "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
     "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
     "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
-    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
-    "smali_dep_antlr.jar": "https://repo1.maven.org/maven2/org/antlr/antlr/3.5.2/antlr-3.5.2.jar"
+    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar"
   },
   "android_arm64": {
     "magiskboot": {
@@ -90,7 +88,7 @@
     "lpunpack": "",
     "lpmake": "",
     "lpdump": "",
-    "mkfs.erofs": "",
+    "mkfs.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/mkfs.erofs",
     "extract.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/extract.erofs",
     "simg2img": "",
     "img2simg": "",
@@ -102,15 +100,14 @@
     "zipalign": "",
     "apksigner": "",
     "signapk": "",
-    "baksmali": "https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar",
-    "smali": "https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2.jar",
-    "smali_dep_util.jar": "https://repo1.maven.org/maven2/org/smali/util/2.5.2/util-2.5.2.jar",
-    "smali_dep_dexlib2.jar": "https://repo1.maven.org/maven2/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar",
+    "baksmali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+    "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
+    "smali_dep_util.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+    "smali_dep_dexlib2.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
     "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
     "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
     "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
     "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
-    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
-    "smali_dep_antlr.jar": "https://repo1.maven.org/maven2/org/antlr/antlr/3.5.2/antlr-3.5.2.jar"
+    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar"
   }
 }

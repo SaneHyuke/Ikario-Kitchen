@@ -462,5 +462,6 @@
   "debloater.all": "Todas",
   "debloater.search": "Buscar paquete...",
   "debloater.found": "paquetes encontrados",
-  "debloater.scanning": "Escaneando la base..."
+  "debloater.scanning": "Escaneando la base...",
+  "patching.patch_none": "No se encontró verificación de firma compatible (¿dex nuevo?)"
 }

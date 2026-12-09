@@ -462,5 +462,6 @@
   "debloater.all": "All",
   "debloater.search": "Search package...",
   "debloater.found": "packages found",
-  "debloater.scanning": "Scanning the base..."
+  "debloater.scanning": "Scanning the base...",
+  "patching.patch_none": "No matching signature check found (new dex?)"
 }

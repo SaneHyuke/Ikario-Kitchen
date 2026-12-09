@@ -15,6 +15,18 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
   lpdump, magiskboot, payload-dumper-go, zipalign, apksigner e smali/baksmali.
   O `BinaryManager` aceita URLs diretas ou membros de arquivos zip/tar.
 
+- **Debloater real da base One UI**: `core/axml.py` lê o
+  `AndroidManifest.xml` (AXML) sem dependências externas, o "Escanear" varre a
+  árvore extraída e agrupa por pacote real (categoria, tamanho e caminhos),
+  com busca, backup relativo e restauração.
+- **Repack EROFS**: detecta o layout do `extract.erofs`
+  (`config/<partição>_fs_config`, `_file_contexts`, `_fs_options`) e recupera
+  automaticamente o `--mount-point`. Os configs são mesclados com a árvore
+  atual, então arquivos adicionados/removidos no port não quebram o
+  `mkfs.erofs`.
+- `mkfs.erofs` Android (com `--fs-config-file`/`--file-contexts`) é baixado
+  pelo manifesto; smali/baksmali 3.0.10 com suporte a **dex 041** (Android 16+).
+
 ### Corrigido
 - O `.deb`/ZIP agora empacotam `locales/`, `assets/` e `binaries/` (antes a
   interface instalada aparecia com chaves cruas e sem ferramentas).

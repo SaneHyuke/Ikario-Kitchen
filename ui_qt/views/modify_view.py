@@ -546,7 +546,27 @@ class ModifyView(BaseView):
         if not jar or not work:
             self.state.toast(self.t("patching.services_required"))
             return
-        self._run_patch(self.state.patching.patch_services_jar, jar, work, message_key="patching.patch_done")
+        self.state.set_status(self.t("patching.patch_done"))
+
+        def done(result, error):
+            if error:
+                self.patch_status.setText(str(error))
+                self.state.toast(str(error))
+                return
+            count = int((result or {}).get("patch", {}).get("count", 0) or 0)
+            message = (
+                f"{self.t('patching.patch_done')}: {count}"
+                if count
+                else self.t("patching.patch_none")
+            )
+            self.patch_status.setText(message)
+            self.state.toast(message)
+            self.state.log(
+                f"[{'OK' if count else 'WARN'}] {message}",
+                logging.INFO if count else logging.WARNING,
+            )
+
+        self.run_bg(self.state.patching.patch_services_jar, jar, work, done=done)
 
     # =================================================================
     # Project defaults

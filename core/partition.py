@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -89,12 +90,198 @@ class PartitionManager:
 
         raise RuntimeError(f"Unsupported/unknown filesystem for {img.name} (detected: {fs_type}).")
 
+    def _erofs_layout(self, src: Path) -> tuple[Path, Optional[Path], Optional[Path], Optional[str]]:
+        """Detect ``extract.erofs`` output layout and SELinux config.
+
+        extract.erofs writes::
+
+            <out>/config/<partition>_fs_config
+            <out>/config/<partition>_file_contexts
+            <out>/config/<partition>_fs_options   (original mkfs.erofs command)
+            <out>/<partition>/...                 (real filesystem root)
+
+        Users also point directly at ``<out>/<partition>`` or at a plain
+        directory. Returns ``(root, fs_config, file_contexts, mount_point)``.
+        """
+        name = src.name
+        root = src
+        if (src / name).is_dir() and (src / "config").is_dir():
+            root = src / name
+        config_dirs = [src / "config", src.parent / "config"]
+
+        def _find(suffix: str) -> Optional[Path]:
+            for folder in config_dirs:
+                candidate = folder / f"{name}_{suffix}"
+                if candidate.is_file():
+                    return candidate
+            for candidate in (src.parent / f"{name}_{suffix}.txt", src / f"{name}_{suffix}.txt"):
+                if candidate.is_file():
+                    return candidate
+            return None
+
+        fs_config = _find("fs_config")
+        file_contexts = _find("file_contexts")
+        mount = None
+        options = _find("fs_options")
+        if options is not None:
+            try:
+                text = options.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                text = ""
+            match = re.search(r"--mount-point[= ](\S+)", text)
+            if match:
+                mount = match.group(1).strip()
+        return root, fs_config, file_contexts, mount
+
+    def _merge_erofs_config(
+        self,
+        root: Path,
+        fs_config: Optional[Path],
+        file_contexts: Optional[Path],
+        mount: str,
+        work_dir: Path,
+    ) -> tuple[Optional[Path], Optional[Path]]:
+        """Regenerate fs_config/file_contexts so they cover the current tree.
+
+        The files saved next to an extracted partition describe the original
+        image. After porting/modifying files the tree gains and loses paths and
+        Android's ``mkfs.erofs`` aborts when a path is missing from the
+        fs_config. New paths inherit sane defaults (and the SELinux label of the
+        nearest parent directory); original entries are preserved verbatim.
+        """
+        if fs_config is None and file_contexts is None:
+            return fs_config, file_contexts
+
+        prefix = (mount or "/").strip("/")
+
+        def fs_key(rel: str) -> str:
+            if not rel:
+                return prefix or "/"
+            return f"{prefix}/{rel}" if prefix else rel
+
+        def fc_key(rel: str) -> str:
+            if not rel:
+                return f"/{prefix}" if prefix else "/"
+            return f"/{prefix}/{rel}" if prefix else f"/{rel}"
+
+        fs_lines: Dict[str, str] = {}
+        if fs_config and fs_config.is_file():
+            for line in fs_config.read_text(encoding="utf-8", errors="ignore").splitlines():
+                parts = line.split()
+                if parts:
+                    fs_lines[parts[0].rstrip("/") or "/"] = line.rstrip()
+
+        def unescape_fc(path: str) -> str:
+            return re.sub(r"\\(.)", r"\1", path)
+
+        # key: unescaped path -> (original escaped path, context)
+        fc_lines: Dict[str, tuple[str, str]] = {}
+        if file_contexts and file_contexts.is_file():
+            for line in file_contexts.read_text(encoding="utf-8", errors="ignore").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split(None, 1)
+                if len(parts) == 2:
+                    raw = parts[0].rstrip("/") or "/"
+                    fc_lines[unescape_fc(raw)] = (raw, parts[1].strip())
+
+        # Existing labels grouped by directory, for sibling-similarity matching
+        # (e.g. a renamed HAL service keeps its *_exec label).
+        dir_ctx: Dict[str, list[tuple[str, str]]] = {}
+        for fc_path, (_raw, context) in fc_lines.items():
+            folder, _, base = fc_path.rpartition("/")
+            dir_ctx.setdefault(folder, []).append((base, context))
+
+        tree: list[tuple[str, Path]] = [("", root)]
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames.sort()
+            filenames.sort()
+            base = Path(dirpath)
+            for name in dirnames + filenames:
+                path = base / name
+                tree.append((path.relative_to(root).as_posix(), path))
+
+        out_fs: list[str] = []
+        out_fc: list[str] = []
+        added_fs = added_fc = 0
+        default_ctx = f"u:object_r:{prefix or 'vendor'}_file:s0"
+        meta = re.compile(r"([.^$*+?()\[\]{}|\\])")
+
+        def escape_fc(path: str) -> str:
+            # file_contexts entries are regexes: literal names like "bin/["
+            # or "libc++_shared.so" must be escaped or selabel fails to load.
+            return meta.sub(r"\\\1", path)
+
+        for rel, path in tree:
+            key = fs_key(rel)
+            line = fs_lines.get(key)
+            if line is None:
+                try:
+                    is_dir = path.is_dir()
+                except OSError:
+                    is_dir = False
+                try:
+                    mode = path.lstat().st_mode
+                except OSError:
+                    mode = 0
+                perms = "0755" if is_dir or (mode & 0o111) else "0644"
+                gid = 2000 if is_dir and prefix else 0
+                line = f"{key} 0 {gid} {perms}"
+                added_fs += 1
+            out_fs.append(line)
+
+            ckey = fc_key(rel)
+            found = fc_lines.get(ckey)
+            if found is not None:
+                raw, ctx = found
+                out_fc.append(f"{raw} {ctx}")
+                continue
+            ctx = None
+            folder, _, base = ckey.rpartition("/")
+            best_ctx, best_ratio = None, 0.0
+            for other_base, other_ctx in dir_ctx.get(folder, []):
+                ratio = SequenceMatcher(None, base.lower(), other_base.lower()).ratio()
+                if ratio > best_ratio:
+                    best_ctx, best_ratio = other_ctx, ratio
+            if best_ctx and best_ratio >= 0.6:
+                ctx = best_ctx
+            else:
+                probe = ckey
+                while True:
+                    probe = probe.rsplit("/", 1)[0] or "/"
+                    if probe in fc_lines:
+                        ctx = fc_lines[probe][1]
+                        break
+                    if probe == "/":
+                        break
+            ctx = ctx or default_ctx
+            added_fc += 1
+            out_fc.append(f"{escape_fc(ckey)} {ctx}")
+
+        # Android mkfs.erofs requires the filesystem root entry ("/"), even
+        # when the tree's own root is emitted under the mount-point prefix.
+        if not any(line.split()[0] == "/" for line in out_fs):
+            root_line = fs_lines.get("/") or (f"/ 0 {2000 if prefix else 0} 0755")
+            out_fs.insert(0, root_line)
+
+        ensure_dir(work_dir)
+        merged_fs = work_dir / "erofs_fs_config"
+        merged_fc = work_dir / "erofs_file_contexts"
+        merged_fs.write_text("\n".join(out_fs) + "\n", encoding="utf-8")
+        merged_fc.write_text("\n".join(out_fc) + "\n", encoding="utf-8")
+        log.info(
+            "EROFS config merged: %d fs_config entries (+%d), %d file_contexts (+%d)",
+            len(out_fs), added_fs, len(out_fc), added_fc,
+        )
+        return merged_fs, merged_fc
+
     def repack_partition(
         self,
         source_dir: str | Path,
         output_image: str | Path,
         fs: str = "erofs",
-        mount_point: str = "/",
+        mount_point: str = "",
         label: str = "",
         compression: str = "lz4hc",
         extra_args: Optional[list[str]] = None,
@@ -108,21 +295,39 @@ class PartitionManager:
         if fs == "erofs":
             tool = self.binaries.resolve("mkfs.erofs")
             if not tool.exists:
+                try:
+                    self.binaries.ensure_tool("mkfs.erofs")
+                except Exception as exc:  # noqa: BLE001 - offline/manifest errors
+                    log.warning("Could not download mkfs.erofs: %s", exc)
+                tool = self.binaries.resolve("mkfs.erofs")
+            if not tool.exists:
                 raise RuntimeError("mkfs.erofs not found. Add it in Settings > Binaries.")
+            root, fs_config, file_contexts, detected_mount = self._erofs_layout(src)
+            mount = mount_point or detected_mount or "/"
+            fs_config, file_contexts = self._merge_erofs_config(
+                root, fs_config, file_contexts, mount, out_img.parent
+            )
             cmd = [tool.path, "-z", compression]
             if label:
                 cmd += ["-L", label]
-            # Preserve SELinux contexts when config files are present in project.
-            fs_config = src.parent / f"{src.name}_fs_config.txt"
-            file_contexts = src.parent / f"{src.name}_file_contexts.txt"
-            if fs_config.exists():
-                cmd += ["--fs-config-file", fs_config]
-            if file_contexts.exists():
-                cmd += ["--file-contexts", file_contexts]
+            if mount and mount != "/":
+                cmd += [f"--mount-point={mount}"]
+            if fs_config is not None:
+                cmd += [f"--fs-config-file={fs_config}"]
+            if file_contexts is not None:
+                cmd += [f"--file-contexts={file_contexts}"]
             cmd += extra_args
-            cmd += [out_img, src]
+            cmd += [out_img, root]
+            log.info("Building EROFS image: %s", " ".join(str(x) for x in cmd))
             run_cmd(cmd)
-            return {"fs": "erofs", "output": str(out_img)}
+            return {
+                "fs": "erofs",
+                "output": str(out_img),
+                "source": str(root),
+                "mount_point": mount,
+                "fs_config": str(fs_config) if fs_config else "",
+                "file_contexts": str(file_contexts) if file_contexts else "",
+            }
 
         if fs == "ext4":
             mkfs = shutil.which("make_ext4fs") or shutil.which("mke2fs")

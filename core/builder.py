@@ -35,7 +35,7 @@ class Builder:
         output_image: str | Path,
         fs: str = "erofs",
         label: str = "",
-        mount_point: str = "/",
+        mount_point: str = "",
     ) -> Dict[str, object]:
         return self.partition_mgr.repack_partition(
             source_dir=source_dir,
