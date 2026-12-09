@@ -58,25 +58,29 @@ class ModifyView(BaseView):
         layout.setContentsMargins(14, 14, 14, 14)
         layout.setSpacing(12)
 
+        self._debloat_entries: List[dict] = []
+
         card = Card()
         card.add(SectionHeader(t("tweaks.debloater"), glyph="✂"))
         self.debloat_root = QLineEdit()
         self.debloat_root.setPlaceholderText(t("tweaks.system_root"))
+        self.debloat_root.setText(self._default_debloat_root())
         card.add(path_row(self.debloat_root, lambda: self.browse_dir(self.debloat_root)))
 
         filters = QHBoxLayout()
         self.debloat_category = QComboBox()
+        self.debloat_category.addItem(t("debloater.all"), "")
         for category in self.state.debloater.categories():
-            self.debloat_category.addItem(category)
+            self.debloat_category.addItem(category, category)
         self.debloat_category.currentIndexChanged.connect(lambda _=0: self._reload_packages())
         filters.addWidget(QLabel(t("tweaks.category")))
         filters.addWidget(self.debloat_category)
         self.debloat_search = QLineEdit()
-        self.debloat_search.setPlaceholderText(t("common.select"))
+        self.debloat_search.setPlaceholderText(t("debloater.search"))
         self.debloat_search.textChanged.connect(lambda _text: self._reload_packages())
         filters.addWidget(self.debloat_search, 1)
         scan = theme.make_button(t("tweaks.scan"), "outlined", "⌕")
-        scan.clicked.connect(self._reload_packages)
+        scan.clicked.connect(self._scan_debloat)
         filters.addWidget(scan)
         card.add_layout(filters)
 
@@ -100,24 +104,93 @@ class ModifyView(BaseView):
         self._reload_packages()
         return page
 
+    def _default_debloat_root(self) -> str:
+        project = self.state.current_project
+        if not project:
+            return ""
+        for candidate in (
+            project.work_dir / "extracted" / "system",
+            project.work_dir / "system",
+            project.dir / "system",
+        ):
+            if candidate.exists():
+                return str(candidate)
+        return ""
+
+    def _refresh_debloat_categories(self) -> None:
+        current = self.debloat_category.currentData()
+        categories = sorted({str(e.get("category", "other")) for e in self._debloat_entries})
+        self.debloat_category.blockSignals(True)
+        self.debloat_category.clear()
+        self.debloat_category.addItem(self.t("debloater.all"), "")
+        for category in categories:
+            self.debloat_category.addItem(category, category)
+        index = self.debloat_category.findData(current)
+        self.debloat_category.setCurrentIndex(index if index >= 0 else 0)
+        self.debloat_category.blockSignals(False)
+
     def _reload_packages(self) -> None:
         if not hasattr(self, "debloat_list"):
             return
         self.debloat_list.clear()
-        category = self.debloat_category.currentText()
+        category = self.debloat_category.currentData() or ""
         needle = self.debloat_search.text().strip().lower()
-        try:
-            entries = self.state.debloater.entries(category)
-        except Exception as exc:
-            self.debloat_status.setText(str(exc))
-            return
-        for package in entries:
+
+        if self._debloat_entries:
+            entries = self._debloat_entries
+        elif not self.debloat_root.text().strip():
+            # Sem raiz escolhida: mostra o catálogo inicial.
+            cat = self.debloat_category.currentText()
+            entries = [
+                {"package": p, "category": "catalog", "paths": [], "size": 0}
+                for p in self.state.debloater.entries(cat)
+            ]
+        else:
+            entries = []
+
+        shown = 0
+        for entry in entries:
+            package = str(entry.get("package", ""))
             if needle and needle not in package.lower():
                 continue
-            item = QListWidgetItem(package)
+            if category and str(entry.get("category", "")) != category:
+                continue
+            paths = entry.get("paths") or []
+            size = int(entry.get("size") or 0)
+            label = package
+            if self._debloat_entries:
+                label += f"   [{entry.get('category', 'other')}]  {len(paths)} apk · {size / 1024 / 1024:.1f} MB"
+            item = QListWidgetItem(label)
+            item.setData(Qt.ItemDataRole.UserRole, package)
+            if paths:
+                item.setToolTip("\n".join(str(x) for x in paths[:10]))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Unchecked)
             self.debloat_list.addItem(item)
+            shown += 1
+        self.debloat_status.setText(f"{shown} {self.t('debloater.found')}")
+
+    def _scan_debloat(self) -> None:
+        root = self.debloat_root.text().strip()
+        if not root:
+            self.state.toast(self.t("tweaks.system_required"))
+            return
+        self.debloat_status.setText(self.t("debloater.scanning"))
+        self.state.set_status(self.t("debloater.scanning"))
+        self.run_bg(self.state.debloater.scan_installed, root, done=self._scan_done)
+
+    def _scan_done(self, result, error) -> None:
+        if error:
+            self.debloat_status.setText(str(error))
+            self.state.toast(str(error))
+            return
+        self._debloat_entries = list(result or [])
+        self._refresh_debloat_categories()
+        self._reload_packages()
+        message = f"{len(self._debloat_entries)} {self.t('debloater.found')}"
+        self.debloat_status.setText(message)
+        self.state.log(f"[OK] {message}", logging.INFO)
+        self.state.toast(message)
 
     def _remove_packages(self) -> None:
         root = self.debloat_root.text().strip()
@@ -125,7 +198,7 @@ class ModifyView(BaseView):
             self.state.toast(self.t("tweaks.system_required"))
             return
         selected = [
-            self.debloat_list.item(i).text()
+            str(self.debloat_list.item(i).data(Qt.ItemDataRole.UserRole) or self.debloat_list.item(i).text())
             for i in range(self.debloat_list.count())
             if self.debloat_list.item(i).checkState() == Qt.CheckState.Checked
         ]
@@ -146,6 +219,7 @@ class ModifyView(BaseView):
             )
             self.debloat_status.setText(message)
             self.state.toast(message)
+            self._scan_debloat()
 
         self.run_bg(self.state.debloater.remove_packages, root, selected, backup_dir=backup, done=done)
 
@@ -165,6 +239,8 @@ class ModifyView(BaseView):
             self.debloat_status.setText(message)
             self.state.toast(message)
             self.state.log(f"[OK] {message}", logging.INFO)
+            if self._debloat_entries:
+                self._scan_debloat()
         except Exception as exc:
             self.state.toast(str(exc))
 

@@ -458,5 +458,9 @@
   "common.restore": "Restore",
   "log.autoscroll": "Auto-scroll",
   "scripts.output": "Output",
-  "tweaks.csc_one_click": "Double-click applies a single preset."
+  "tweaks.csc_one_click": "Double-click applies a single preset.",
+  "debloater.all": "All",
+  "debloater.search": "Search package...",
+  "debloater.found": "packages found",
+  "debloater.scanning": "Scanning the base..."
 }

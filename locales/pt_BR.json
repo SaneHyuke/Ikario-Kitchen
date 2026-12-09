@@ -458,5 +458,9 @@
   "common.restore": "Restaurar",
   "log.autoscroll": "Rolagem automática",
   "scripts.output": "Saída",
-  "tweaks.csc_one_click": "Clique duplo aplica um preset individual."
+  "tweaks.csc_one_click": "Clique duplo aplica um preset individual.",
+  "debloater.all": "Todas",
+  "debloater.search": "Pesquisar pacote...",
+  "debloater.found": "pacotes encontrados",
+  "debloater.scanning": "Escaneando a base..."
 }
