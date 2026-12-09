@@ -74,6 +74,13 @@ cd ~/ikario
 O instalador copia o app para `<prefix>/opt/ikario-kitchen`, cria o comando
 `<prefix>/bin/ikario-kitchen`, o atalho no menu e o ícone. Nada de `sudo`/`dpkg`.
 
+Também é publicado um **executável único** (sem instalador):
+
+```bash
+chmod +x Ikario-Kitchen-linux-x64
+./Ikario-Kitchen-linux-x64
+```
+
 ## 🔧 Binários externos
 
 O Ikario Kitchen resolve binários nesta ordem:

@@ -58,6 +58,16 @@ jobs:
           tar -C dist/portable -czf dist/Ikario-Kitchen-linux-x64-portable.tar.gz .
           ls -lh dist/
 
+      - name: Build single-file executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name Ikario-Kitchen-linux-x64 \
+            --add-data "locales:locales" \
+            --add-data "assets:assets" \
+            --add-data "binaries:binaries" \
+            main.py
+          chmod +x dist/Ikario-Kitchen-linux-x64
+          ls -lh dist/
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -66,3 +76,4 @@ jobs:
           path: |
             dist/*.deb
             dist/*.tar.gz
+            dist/Ikario-Kitchen-linux-x64
