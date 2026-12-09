@@ -6,6 +6,9 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
 ## [Não lançado]
 
 ### Adicionado
+- Integração Linux **sem `.deb`**: `scripts/install_linux.sh` instala em
+  `~/.local` (sem root) e o workflow publica
+  `Ikario-Kitchen-linux-x64-portable.tar.gz` com o app + instalador.
 - Provisionamento automático de binários por plataforma
   (`scripts/fetch_binaries.py` + `binaries/manifest.json`): lpunpack, lpmake,
   lpdump, magiskboot, payload-dumper-go, zipalign, apksigner e smali/baksmali.

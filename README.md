@@ -60,6 +60,20 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
+## 🐧 Integração Linux sem .deb (portátil)
+
+Baixe `Ikario-Kitchen-linux-x64-portable.tar.gz` da Release e instale sem root:
+
+```bash
+mkdir -p ~/ikario && tar -xzf Ikario-Kitchen-linux-x64-portable.tar.gz -C ~/ikario
+cd ~/ikario
+./install_linux.sh IkarioKitchen            # instala em ~/.local
+# opções: --prefix /outro/dir  |  --uninstall
+```
+
+O instalador copia o app para `<prefix>/opt/ikario-kitchen`, cria o comando
+`<prefix>/bin/ikario-kitchen`, o atalho no menu e o ícone. Nada de `sudo`/`dpkg`.
+
 ## 🔧 Binários externos
 
 O Ikario Kitchen resolve binários nesta ordem:

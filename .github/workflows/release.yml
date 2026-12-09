@@ -43,6 +43,7 @@ jobs:
           fail_on_unmatched_files: false
           files: |
             release-artifacts/**/*.deb
+            release-artifacts/**/*.tar.gz
             release-artifacts/**/*.zip
             release-artifacts/**/*.exe
             release-artifacts/**/*.msix

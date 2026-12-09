@@ -48,9 +48,21 @@ jobs:
           ./scripts/build_deb_qt.sh "$VERSION"
           ls -la dist/
 
+      - name: Package portable TAR.GZ (no .deb)
+        run: |
+          mkdir -p dist/portable
+          cp -r dist/IkarioKitchen dist/portable/
+          cp scripts/install_linux.sh dist/portable/
+          mkdir -p dist/portable/assets/icons
+          cp assets/icons/ikario-kitchen.png dist/portable/assets/icons/
+          tar -C dist/portable -czf dist/Ikario-Kitchen-linux-x64-portable.tar.gz .
+          ls -lh dist/
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ikario-Kitchen-linux-amd64-deb
+          name: Ikario-Kitchen-linux
           if-no-files-found: warn
-          path: dist/*.deb
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
