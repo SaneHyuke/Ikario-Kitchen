@@ -57,7 +57,7 @@ pip install -r requirements.txt
 
 ### Executar
 ```bash
-python main.py
+python3 main.py
 ```
 
 ## 🔧 Binários externos
@@ -84,8 +84,8 @@ Workflows em `.github/workflows/`:
 ### Gerar release
 Crie uma tag e envie:
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v26.4
+git push origin v26.4
 ```
 
 ## ⚠️ Notas importantes (ROM)
