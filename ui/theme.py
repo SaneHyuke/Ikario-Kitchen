@@ -27,14 +27,14 @@ CARD = SURFACE_CONTAINER_HIGH        # compatibilidade (helpers antigos)
 CARD_ALT = "#303632"                 # surface container highest
 BORDER = "#3F4945"                   # outline variant
 
-PRIMARY = "#52DFB0"                  # verde-menta expressivo (MIO Kitchen)
-PRIMARY_CONTAINER = "#00513A"
-PRIMARY_DIM = "#003826"              # variação discreta para fundos
-ON_PRIMARY = "#003826"
-SECONDARY = "#B1CCBF"
-SECONDARY_CONTAINER = "#334C42"
-TERTIARY = "#86CFFA"                 # azul-céu
-TERTIARY_CONTAINER = "#004C6B"
+PRIMARY = "#8F83FF"                  # lavanda neon IKARIO
+PRIMARY_CONTAINER = "#302A63"
+PRIMARY_DIM = "#5147A8"              # variação discreta para fundos
+ON_PRIMARY = "#110D2B"
+SECONDARY = "#9AA3B8"
+SECONDARY_CONTAINER = "#2A2C43"
+TERTIARY = "#52DFB0"                 # ciano/menta de sucesso
+TERTIARY_CONTAINER = "#163B30"
 SUCCESS = "#8CF8C9"
 SUCCESS_CONTAINER = "#00513A"
 WARNING = "#FFD8A8"
@@ -43,9 +43,9 @@ ERROR = "#FFB4AB"
 ERROR_CONTAINER = "#93000A"
 ON_ERROR = "#690005"
 
-TEXT = "#DFE4DF"                     # on-surface
+TEXT = "#E4E2F5"                     # on-surface
 ON_SURFACE = TEXT
-MUTED = "#BFC9C3"                    # on-surface-variant
+MUTED = "#9AA5B1"                    # on-surface-variant
 
 TABLE_HEADER = SURFACE_CONTAINER
 CONSOLE = "#0A0F0C"                  # surface do console / gaveta de logs
