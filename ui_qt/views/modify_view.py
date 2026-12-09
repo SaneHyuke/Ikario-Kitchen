@@ -553,12 +553,19 @@ class ModifyView(BaseView):
                 self.patch_status.setText(str(error))
                 self.state.toast(str(error))
                 return
-            count = int((result or {}).get("patch", {}).get("count", 0) or 0)
+            patch = (result or {}).get("patch", {})
+            count = int(patch.get("count", 0) or 0)
             message = (
                 f"{self.t('patching.patch_done')}: {count}"
                 if count
                 else self.t("patching.patch_none")
             )
+            for item in patch.get("methods", []):
+                self.state.log(
+                    f"[OK] {item.get('class', '')}.{item.get('method', '')} "
+                    f"-> {item.get('returns', '')}",
+                    logging.INFO,
+                )
             self.patch_status.setText(message)
             self.state.toast(message)
             self.state.log(

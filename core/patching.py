@@ -4,11 +4,13 @@ import os
 import re
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from .binary_manager import BinaryManager
 from .config import ASSETS_DIR
+from .dexpatch import DexError, patch_dex_signature_checks
 from .logger import get_logger
 from .utils import ensure_dir, run_cmd
 
@@ -182,33 +184,40 @@ class PatchingManager:
         return {"output": str(out), "source": str(smali_dir)}
 
     def patch_signature_checks(self, smali_root: str | Path) -> Dict[str, object]:
-        """Best-effort patch for common signature verification methods in services.jar smali."""
+        """Patch signature methods in an already-decompiled smali tree.
+
+        Prefer :meth:`patch_services_jar`, which edits the dex directly and
+        therefore also works with Android 16 dex containers.  This text-based
+        helper is kept for callers that already have smali output.
+
+        Older code only looked for ``.locals`` and ``compareSignatures(...)Z``;
+        modern baksmali emits ``.registers`` and Android 12+ uses
+        ``compareSignatures(...)I``.
+        """
         root = Path(smali_root)
         patched_files: List[str] = []
-        patterns = [
-            # compareSignatures(...)Z -> return 0
-            (re.compile(r"(\.method\s+(?:public|private|static|protected|bridge|synthetic|\s)*compareSignatures\([^\)]*\)Z\s*\n\s*\.locals\s+\d+)", re.MULTILINE),
-             r"\1\n\n    const/4 v0, 0x0\n\n    return v0"),
-            # checkSignatures(...)Z or I -> return 0
-            (re.compile(r"(\.method\s+(?:public|private|static|protected|bridge|synthetic|\s)*checkSignatures\([^\)]*\)Z\s*\n\s*\.locals\s+\d+)", re.MULTILINE),
-             r"\1\n\n    const/4 v0, 0x0\n\n    return v0"),
-            # verifySignatures -> return true
-            (re.compile(r"(\.method\s+(?:public|private|static|protected|bridge|synthetic|\s)*verifySignatures\([^\)]*\)Z\s*\n\s*\.locals\s+\d+)", re.MULTILINE),
-             r"\1\n\n    const/4 v0, 0x1\n\n    return v0"),
-        ]
+        targets = {
+            "compareSignatures": {"I": 0, "Z": 1},
+            "compareSignatureArrays": {"I": 0},
+            "comparePackageSignatures": {"Z": 1},
+            "verifySignatures": {"Z": 1},
+        }
 
         for smali_file in root.rglob("*.smali"):
+            if smali_file.stem not in ("PackageManagerServiceUtils", "PackageManagerService"):
+                continue
             text = smali_file.read_text(encoding="utf-8", errors="ignore")
             new = text
-            for rx, repl in patterns:
-                # Only patch if method exists and doesn't already contain our simple return
-                def _repl(m):
-                    block_start = m.group(1)
-                    # avoid double-patching
-                    return block_start + "\n    const/4 v0, 0x0\n    return v0"
-                new2 = rx.sub(_repl, new)
-                if new2 != new:
-                    new = new2
+            for name, returns in targets.items():
+                for ret_type, value in returns.items():
+                    pattern = re.compile(
+                        rf"(\.method\s+[^\n]*\b{name}\([^\)]*\){ret_type}\s*\n"
+                        rf"\s*\.(?:locals|registers)\s+\d+)"
+                    )
+                    replacement = (
+                        rf"\1\n\n    const/4 v0, 0x{value:x}\n\n    return v0"
+                    )
+                    new = pattern.sub(lambda m, r=replacement: m.expand(r), new)
             if new != text:
                 bak = smali_file.with_suffix(".smali.bak")
                 if not bak.exists():
@@ -220,25 +229,90 @@ class PatchingManager:
         return {"patched_files": patched_files, "count": len(patched_files)}
 
     def patch_services_jar(self, services_jar: str | Path, work_dir: str | Path, api: Optional[int] = None) -> Dict[str, object]:
-        """Decompile services.jar, patch signature checks, recompile dex."""
+        """Patch signature checks directly in ``services.jar``.
+
+        Android 16 stores framework dex files in a dex 041 *container*: several
+        dex headers concatenated inside one ``classes.dex``.  baksmali only
+        reads the first entry by default and smali 3.0.10 cannot write the
+        container back, so we edit the method bytecode in place instead.  This
+        keeps every offset (and the container layout) valid and works for both
+        old standalone dex files and the new container format.
+        """
         jar = Path(services_jar)
         work = ensure_dir(Path(work_dir))
-        smali_out = work / "services_smali"
-        patched_dex = work / "classes.dex"
         backup = jar.with_suffix(jar.suffix + ".bak")
         if not backup.exists():
             shutil.copy2(jar, backup)
 
-        self.decompile_dex_jar(jar, smali_out, api=api)
-        patch_result = self.patch_signature_checks(smali_out)
-        self.recompile_dex_jar(smali_out, patched_dex, api=api)
+        with zipfile.ZipFile(jar) as zf:
+            dex_names = [
+                name for name in zf.namelist() if re.fullmatch(r"classes\d*\.dex", name)
+            ]
+            if not dex_names:
+                raise RuntimeError("services.jar has no classes*.dex entry")
+
+            patched_bytes: Dict[str, bytes] = {}
+            methods: List[dict] = []
+            for name in dex_names:
+                data = bytearray(zf.read(name))
+                try:
+                    found = patch_dex_signature_checks(data)
+                except DexError as exc:
+                    raise RuntimeError(f"Cannot parse {name}: {exc}") from exc
+                if found:
+                    patched_bytes[name] = bytes(data)
+                    methods.extend(found)
+
+            if not methods:
+                return {
+                    "jar": str(jar),
+                    "backup": str(backup),
+                    "patched_dex": "",
+                    "patch": {"patched_files": [], "methods": [], "count": 0},
+                    "note": "No supported signature check found in this services.jar.",
+                }
+
+            # Save the patched dex next to the work tree for inspection.
+            for name, data in patched_bytes.items():
+                out = work / name
+                ensure_dir(out.parent)
+                out.write_bytes(data)
+            patched_dex = work / dex_names[0]
+
+            # Rewrite the jar atomically, preserving every entry's metadata and
+            # compression method (classes.dex is usually stored, not deflated).
+            tmp = jar.with_name(jar.name + ".tmp")
+            try:
+                with zipfile.ZipFile(tmp, "w") as out:
+                    for item in zf.infolist():
+                        info = zipfile.ZipInfo(item.filename, item.date_time)
+                        info.compress_type = item.compress_type
+                        info.external_attr = item.external_attr
+                        info.internal_attr = item.internal_attr
+                        info.create_system = item.create_system
+                        info.comment = item.comment
+                        info.extra = item.extra
+                        payload = patched_bytes.get(item.filename, zf.read(item.filename))
+                        out.writestr(info, payload)
+            except Exception:
+                if tmp.exists():
+                    tmp.unlink()
+                raise
+            tmp.replace(jar)
+
+        patch_result = {
+            "patched_files": sorted({item["class"] for item in methods}),
+            "methods": methods,
+            "count": len(methods),
+        }
+        log.info("Signature patch applied to %d methods", len(methods))
         return {
             "jar": str(jar),
             "backup": str(backup),
-            "smali_dir": str(smali_out),
+            "patched_jar": str(jar),
             "patched_dex": str(patched_dex),
             "patch": patch_result,
-            "note": "Replace classes*.dex inside the original JAR with the patched dex and repackage carefully.",
+            "note": "services.jar was patched in place (backup saved next to it).",
         }
 
     def batch_zipalign_dir(self, directory: str | Path, output_dir: Optional[str | Path] = None) -> Dict[str, object]:

@@ -28,6 +28,13 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
   pelo manifesto; smali/baksmali 3.0.10 com suporte a **dex 041** (Android 16+).
 
 ### Corrigido
+- **Patch de assinatura do `services.jar`**: agora edita o dex direto e
+  entende o container dex 041 do Android 16. O baksmali só lia a primeira
+  entrada do container e o smali 3.0.10 não regravava o container, então o
+  patch podia reportar sucesso sem alterar os métodos reais. O patcher corrige
+  `compareSignatures(...)I`, `compareSignatureArrays`, `comparePackageSignatures`
+  e `verifySignatures`, reescreve o JAR no lugar (backup `.bak`) e informa a
+  quantidade real de métodos alterados.
 - O `.deb`/ZIP agora empacotam `locales/`, `assets/` e `binaries/` (antes a
   interface instalada aparecia com chaves cruas e sem ferramentas).
 - `.deb` Linux do CI exigia `GLIBC_2.38` (build no Ubuntu 24.04) e não abria em

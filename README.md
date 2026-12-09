@@ -121,7 +121,7 @@ git push origin v26.4
 - [x] Gerenciador de plugins (loader dinâmico em `plugins/`)
 - [x] Base para ZIP flashável A/B/dynamic partitions (update-binary shell + detecção de slot)
 - [x] Extração/repack EROFS/EXT4/F2FS (wrappers) + inspeção/repack de `super.img` via lpdump/lpmake
-- [x] Assinatura de APK/ZIP (apksigner/signapk) + zipalign + patch de assinatura (services.jar, best-effort)
+- [x] Assinatura de APK/ZIP (apksigner/signapk) + zipalign + patch de assinatura (services.jar, inclui container dex 041 do Android 16)
 - [ ] Perfis de dispositivo avançados (validação por modelo/partição)
 - [ ] Assinatura AVB2 / vbmeta e metadados completos de build
 
