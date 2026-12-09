@@ -463,5 +463,6 @@
   "debloater.search": "Search package...",
   "debloater.found": "packages found",
   "debloater.scanning": "Scanning the base...",
-  "patching.patch_none": "Совместимая проверка подписи не найдена (новый dex?)"
+  "patching.patch_none": "Совместимая проверка подписи не найдена (новый dex?)",
+  "patching.oat_retired": "Устаревший OAT отключён"
 }

@@ -566,6 +566,11 @@ class ModifyView(BaseView):
                     f"-> {item.get('returns', '')}",
                     logging.INFO,
                 )
+            for oat in (result or {}).get("retired_oat", []):
+                self.state.log(
+                    f"[OK] {self.t('patching.oat_retired')}: {oat}",
+                    logging.INFO,
+                )
             self.patch_status.setText(message)
             self.state.toast(message)
             self.state.log(

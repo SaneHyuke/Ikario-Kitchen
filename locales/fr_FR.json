@@ -463,5 +463,6 @@
   "debloater.search": "Search package...",
   "debloater.found": "packages found",
   "debloater.scanning": "Scanning the base...",
-  "patching.patch_none": "Aucune vérification de signature compatible trouvée (dex récent ?)"
+  "patching.patch_none": "Aucune vérification de signature compatible trouvée (dex récent ?)",
+  "patching.oat_retired": "OAT obsolète désactivé"
 }

@@ -34,7 +34,9 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
   patch podia reportar sucesso sem alterar os métodos reais. O patcher corrige
   `compareSignatures(...)I`, `compareSignatureArrays`, `comparePackageSignatures`
   e `verifySignatures`, reescreve o JAR no lugar (backup `.bak`) e informa a
-  quantidade real de métodos alterados.
+  quantidade real de métodos alterados. Os `services.odex`/`.vdex`/`.art`
+  antigos ao lado do JAR são renomeados para `.bak`, senão a ART continuaria
+  carregando o código compilado sem o patch.
 - O `.deb`/ZIP agora empacotam `locales/`, `assets/` e `binaries/` (antes a
   interface instalada aparecia com chaves cruas e sem ferramentas).
 - `.deb` Linux do CI exigia `GLIBC_2.38` (build no Ubuntu 24.04) e não abria em

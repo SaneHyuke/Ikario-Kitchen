@@ -38,6 +38,36 @@ class PatchingManager:
     def __init__(self, binaries: Optional[BinaryManager] = None):
         self.binaries = binaries or BinaryManager()
 
+    @staticmethod
+    def _retire_stale_oat(jar: Path) -> List[str]:
+        """Rename ``services.odex/.vdex/.art`` to ``*.bak``.
+
+        ART prefers the precompiled boot-classpath oat files over the dex in
+        ``services.jar``.  After patching the jar those files are stale and
+        must not be loaded, otherwise the original signature checks still run
+        (or the device rejects the mismatched oat).  ART recompiles the jar on
+        first boot; the originals stay next to them as ``.bak``.
+        """
+        retired: List[str] = []
+        oat_root = jar.parent / "oat"
+        if not oat_root.is_dir():
+            return retired
+        for odex in sorted(oat_root.glob("*/services.odex")):
+            for suffix in (".odex", ".vdex", ".art"):
+                candidate = odex.with_suffix(suffix)
+                if not candidate.exists():
+                    continue
+                backup = candidate.with_name(candidate.name + ".bak")
+                if backup.exists():
+                    # Keep the oldest backup; do not overwrite it.
+                    candidate.unlink()
+                else:
+                    candidate.replace(backup)
+                retired.append(str(candidate))
+        if retired:
+            log.info("Retired %d stale oat file(s) next to %s", len(retired), jar.name)
+        return retired
+
     def _java(self) -> str:
         java = shutil.which("java")
         if not java:
@@ -298,7 +328,11 @@ class PatchingManager:
                 if tmp.exists():
                     tmp.unlink()
                 raise
-            tmp.replace(jar)
+
+        # The source zip must be closed before replacing it (Windows locks
+        # open files, unlike Linux).
+        tmp.replace(jar)
+        retired_oat = self._retire_stale_oat(jar)
 
         patch_result = {
             "patched_files": sorted({item["class"] for item in methods}),
@@ -311,6 +345,7 @@ class PatchingManager:
             "backup": str(backup),
             "patched_jar": str(jar),
             "patched_dex": str(patched_dex),
+            "retired_oat": retired_oat,
             "patch": patch_result,
             "note": "services.jar was patched in place (backup saved next to it).",
         }

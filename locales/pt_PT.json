@@ -463,5 +463,6 @@
   "debloater.search": "Pesquisar pacote...",
   "debloater.found": "pacotes encontrados",
   "debloater.scanning": "Escaneando a base...",
-  "patching.patch_none": "Nenhuma verificação de assinatura compatível encontrada (dex novo?)"
+  "patching.patch_none": "Nenhuma verificação de assinatura compatível encontrada (dex novo?)",
+  "patching.oat_retired": "OAT antigo desativado"
 }

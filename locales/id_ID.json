@@ -463,5 +463,6 @@
   "debloater.search": "Search package...",
   "debloater.found": "packages found",
   "debloater.scanning": "Scanning the base...",
-  "patching.patch_none": "Tidak ada pemeriksaan tanda tangan yang cocok (dex baru?)"
+  "patching.patch_none": "Tidak ada pemeriksaan tanda tangan yang cocok (dex baru?)",
+  "patching.oat_retired": "OAT lama dinonaktifkan"
 }

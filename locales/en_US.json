@@ -463,5 +463,6 @@
   "debloater.search": "Search package...",
   "debloater.found": "packages found",
   "debloater.scanning": "Scanning the base...",
-  "patching.patch_none": "No matching signature check found (new dex?)"
+  "patching.patch_none": "No matching signature check found (new dex?)",
+  "patching.oat_retired": "Stale OAT disabled"
 }

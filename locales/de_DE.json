@@ -463,5 +463,6 @@
   "debloater.search": "Search package...",
   "debloater.found": "packages found",
   "debloater.scanning": "Scanning the base...",
-  "patching.patch_none": "Keine passende Signaturprüfung gefunden (neues Dex?)"
+  "patching.patch_none": "Keine passende Signaturprüfung gefunden (neues Dex?)",
+  "patching.oat_retired": "Veraltetes OAT deaktiviert"
 }
