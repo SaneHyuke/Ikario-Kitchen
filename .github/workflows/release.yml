@@ -52,7 +52,7 @@ jobs:
           files: |
             release-artifacts/**/*.deb
             release-artifacts/**/*.tar.gz
-            release-artifacts/**/Ikario-Kitchen-linux-x64
+            release-artifacts/**/Uka-Kitchen-linux-x64
             release-artifacts/**/*.zip
             release-artifacts/**/*.exe
             release-artifacts/**/*.msix
