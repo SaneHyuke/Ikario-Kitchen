@@ -57,6 +57,11 @@ QFrame#WorkbenchChip {
     border: 1px solid $outline_variant;
     border-radius: 7px;
 }
+QFrame#WorkflowStrip {
+    background-color: $surface_container_low;
+    border: 1px solid $outline_variant;
+    border-radius: 8px;
+}
 QFrame#StatusFooter {
     background-color: $surface_container;
     border-top: 1px solid $outline_variant;
@@ -86,6 +91,7 @@ QLabel#InspectorTitle { color: $on_surface; font-size: 14px; font-weight: 700; }
 QLabel#InspectorBadge { background: $primary_container; color: $on_primary_container; border-radius: 9px; padding: 3px 8px; font-size: 9px; font-weight: 700; }
 QLabel#InspectorCaption { color: $on_surface_variant; font-size: 9px; font-weight: 700; }
 QLabel#InspectorValue { color: $on_surface; font-size: 11px; }
+QLabel#WorkflowArrow { color: $outline; font-size: 22px; }
 QLabel#SectionTitle { font-size: 12px; font-weight: 600; color: $on_surface; }
 QLabel#MetricValue { font-size: 16px; font-weight: 700; color: $on_surface; }
 QLabel#MetricTitle { font-size: 10px; font-weight: 600; color: $on_surface_variant; }
@@ -193,6 +199,18 @@ QPushButton[variant="error"] {
     font-weight: 600;
 }
 QPushButton[variant="error"]:hover { background-color: $error_container; color: $on_error_container; }
+QPushButton#WorkflowStep {
+    background-color: $surface_container;
+    color: $on_surface;
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+    text-align: left;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: 700;
+}
+QPushButton#WorkflowStep:hover { border-color: $primary; background-color: $surface_container_high; }
+QPushButton#WorkflowStep:disabled { color: $on_surface_variant; background-color: $surface_container_low; border-style: dashed; }
 
 /* Small square icon buttons used in the top bar / tables. */
 QPushButton#IconButton, QToolButton#IconButton {

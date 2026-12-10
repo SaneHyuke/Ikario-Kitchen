@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget, QHeaderView,
+    QVBoxLayout, QWidget, QHeaderView, QPushButton,
 )
 
 from .. import theme
@@ -63,6 +63,24 @@ class DashboardView(BaseView):
         self.import_button.clicked.connect(lambda: self.navigate_requested.emit("extract"))
         status.addWidget(self.import_button)
         root.addLayout(status)
+
+        workflow = QFrame()
+        workflow.setObjectName("WorkflowStrip")
+        steps = QHBoxLayout(workflow)
+        steps.setContentsMargins(10, 8, 10, 8)
+        steps.setSpacing(6)
+        steps.addWidget(self._workflow_step("01  EXTRAIR", "Firmware original", "extract"))
+        steps.addWidget(self._workflow_arrow())
+        steps.addWidget(self._workflow_step("02  EDITAR", "Arquivos e partições", "partitions"))
+        steps.addWidget(self._workflow_arrow())
+        steps.addWidget(self._workflow_step("03  COMPILAR", "Imagens de saída", "build"))
+        steps.addWidget(self._workflow_arrow())
+        compare = self._workflow_step("04  COMPARAR", "Ainda não disponível", "")
+        compare.setEnabled(False)
+        steps.addWidget(compare)
+        steps.addWidget(self._workflow_arrow())
+        steps.addWidget(self._workflow_step("05  EMPACOTAR", "ZIP / TAR", "build"))
+        root.addWidget(workflow)
 
         body = QHBoxLayout()
         body.setSpacing(12)
@@ -123,8 +141,23 @@ class DashboardView(BaseView):
         body.addWidget(self.inspector)
         root.addLayout(body, 1)
 
-        self.footer = hint("Os arquivos de origem, trabalho e saída aparecem juntos nesta lista.")
+        self.footer = hint("input/ preserva o firmware original   ·   work/ guarda as alterações   ·   output/ recebe as imagens compiladas")
         root.addWidget(self.footer)
+
+    def _workflow_step(self, title: str, subtitle: str, destination: str) -> QPushButton:
+        button = QPushButton(f"{title}\n{subtitle}")
+        button.setObjectName("WorkflowStep")
+        button.setCursor(Qt.CursorShape.PointingHandCursor if destination else Qt.CursorShape.ArrowCursor)
+        button.setMinimumHeight(48)
+        if destination:
+            button.clicked.connect(lambda _checked=False, key=destination: self.navigate_requested.emit(key))
+        return button
+
+    def _workflow_arrow(self) -> QLabel:
+        arrow = QLabel("›")
+        arrow.setObjectName("WorkflowArrow")
+        arrow.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        return arrow
 
     def _status_chip(self, label: str, value: str) -> QFrame:
         frame = QFrame()
