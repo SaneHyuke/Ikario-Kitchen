@@ -11,8 +11,9 @@
 ## ✨ Recursos (base do projeto)
 
 - **Desktop:** Windows (`.exe`/portátil) e Linux (`.deb`).
-- **UI moderna:** Material 3 Expressive dark (verde-menta `#52DFB0`), barra lateral de navegação, cards tonais e console de logs em tempo real.
-- **UI legada:** a interface Flet anterior permanece em `ui/` como referência (o Android/APK é legado).
+- **Android:** APK via Qt for Android (`pyside6-android-deploy`).
+- **UI moderna:** Material 3 Expressive dark (verde-menta `#52DFB0`), rail de navegação compacto, tabelas densas e console de logs em tempo real.
+- **UI legada:** a interface Flet anterior permanece em `ui/` como referência.
 - **Gerenciador de projetos:** criar, abrir, limpar e alternar projetos (`projects/<nome>/input|work|output`).
 - **Extração inteligente (auto-detecção):** `.zip`, `.tar`, `.tar.md5`, `.ozip` (hook), `payload.bin`, `super.img` e imagens `.img`.
 - **Partições / FS:** detecção e extração/repack para **EROFS**, **EXT4** e **F2FS** (via ferramentas externas).
@@ -100,7 +101,7 @@ Workflows em `.github/workflows/`:
 - `build-windows.yml`: PyInstaller no Windows + artefato ZIP portátil
 - `build-linux-deb.yml`: PyInstaller no Linux + pacote `.deb`
 - `release.yml`: cria Release no GitHub (tag `v*` ou manual) e anexa os artefatos
-- `build-android-apk.yml`: legado (Flet/Android), apenas manual
+- `build-android-apk.yml`: Android via Qt for Android (PySide6 + `pyside6-android-deploy`), apenas manual
 
 ### Gerar release
 Crie uma tag e envie:
