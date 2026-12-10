@@ -102,7 +102,7 @@ jobs:
       - name: Build APK (Qt for Android)
         run: |
           pyside6-android-deploy \
-            --name "UKA Kitchen" \
+            --name "UKAKitchen" \
             --wheel-pyside "$(ls android-wheels/PySide6-*.whl)" \
             --wheel-shiboken "$(ls android-wheels/shiboken6-*.whl)" \
             --ndk-path "$ANDROID_NDK_PATH" \
