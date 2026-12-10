@@ -109,12 +109,12 @@ class ScriptsView(BaseView):
         t = self.t
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(6)
 
         content = QWidget()
         column = QVBoxLayout(content)
-        column.setContentsMargins(18, 16, 18, 18)
-        column.setSpacing(12)
+        column.setContentsMargins(8, 8, 8, 8)
+        column.setSpacing(6)
 
         column.addWidget(SectionHeader(t("crb.script_manager"), glyph="⌘", big=True))
 

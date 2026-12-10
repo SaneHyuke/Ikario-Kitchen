@@ -1,46 +1,34 @@
-"""Home dashboard: status cards, partition table and the extraction funnel."""
+"""Dense partition workspace: 28px summary bar + compact partition table."""
 from __future__ import annotations
 
 import logging
 import shutil
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QFileDialog,
-    QGridLayout,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QProgressBar,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
-from core.config import get_platform_key
-from core.props import read_build_prop
-
 from .. import theme
-from ..widgets import (
-    Card,
-    MetricCard,
-    SectionHeader,
-    StatusBadge,
-    data_table,
-    hint,
-    human_size,
-    muted,
-    table_item,
-    wrap_scroll,
-)
+from ..widgets import FsBadge, action_row, data_table, human_size, table_item
 from .base_view import BaseView
 
-NA = "N/A"
+BOOT_NAMES = {"boot", "init_boot", "vendor_boot", "recovery", "dtbo", "vbmeta", "vendor_kernel_boot"}
 
 
 class DashboardView(BaseView):
+    """Central partition table with quick actions for system and boot images."""
+
     view_key = "dashboard"
     navigate_requested = Signal(str)
 
@@ -49,92 +37,88 @@ class DashboardView(BaseView):
         self._build()
         self.state.projects_changed.connect(self.refresh)
         self.state.progress_changed.connect(self._on_progress)
-        self.state.status_changed.connect(self._on_status)
         self.refresh()
 
     # ---------------- construction ----------------
     def _build(self) -> None:
-        t = self.t
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        content = QWidget()
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(18, 16, 18, 18)
-        layout.setSpacing(14)
-
-        layout.addWidget(SectionHeader(t("nav.dashboard"), t("dashboard.summary"), glyph="⌂", big=True))
-
-        grid = QGridLayout()
-        grid.setSpacing(12)
-        self.card_project = MetricCard(t("dashboard.current"), "—", "▤", theme.PRIMARY)
-        self.card_partitions = MetricCard(t("dashboard.summary.partitions"), "0", "▦", theme.TERTIARY)
-        self.card_platform = MetricCard(t("header.platform"), "—", "⚙", theme.SECONDARY)
-        self.card_free = MetricCard(t("dashboard.free_space"), "—", "◲", theme.SUCCESS)
-        for column, card in enumerate((self.card_project, self.card_partitions, self.card_platform, self.card_free)):
-            grid.addWidget(card, 0, column)
-        layout.addLayout(grid)
-
-        table_card = Card()
-        head = QHBoxLayout()
-        head.addWidget(SectionHeader(t("dashboard.partition_table"), glyph="▦"), 1)
-        self.partition_count = StatusBadge("0", theme.MUTED)
-        head.addWidget(self.partition_count)
-        refresh_button = theme.make_button(t("common.refresh"), "outlined")
-        refresh_button.clicked.connect(self.refresh)
-        head.addWidget(refresh_button)
-        table_card.add_layout(head)
+        outer.addWidget(self._build_summary_bar())
         self.table = data_table(
             [
-                t("dashboard.partition_name"),
-                t("dashboard.partition_fs"),
-                t("dashboard.partition_size"),
-                t("dashboard.partition_status"),
-                t("dashboard.partition_actions"),
-            ]
+                self.t("dashboard.partition_name"),
+                self.t("dashboard.partition_fs"),
+                self.t("dashboard.partition_size"),
+                self.t("dashboard.partition_status"),
+                self.t("dashboard.partition_actions"),
+            ],
+            row_height=34,
         )
-        self.table.setMinimumHeight(220)
-        self.table.verticalHeader().setDefaultSectionSize(48)
-        self.table.verticalHeader().setMinimumSectionSize(48)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        table_card.add(self.table)
-        table_card.add(hint(t("dashboard.partition_hint")))
-        layout.addWidget(table_card)
+        self.table.setObjectName("PartitionTable")
+        self.table.setShowGrid(False)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
+        self.table.setColumnWidth(1, 74)
+        self.table.setColumnWidth(2, 92)
+        self.table.setColumnWidth(3, 108)
+        outer.addWidget(self.table, 1)
 
-        progress_card = Card()
-        progress_head = QHBoxLayout()
-        progress_head.addWidget(QLabel(t("modern.progress")))
-        self.progress_label = QLabel("0%")
-        self.progress_label.setStyleSheet(f"color: {theme.PRIMARY}; font-weight: 700;")
-        progress_head.addStretch(1)
-        progress_head.addWidget(self.progress_label)
-        progress_card.add_layout(progress_head)
+    def _build_summary_bar(self) -> QFrame:
+        bar = QFrame()
+        bar.setObjectName("SummaryBar")
+        bar.setFixedHeight(28)
+        layout = QHBoxLayout(bar)
+        layout.setContentsMargins(8, 0, 6, 0)
+        layout.setSpacing(5)
+
+        self.total_value = self._summary_pair(layout, "Tamanho Total:")
+        self._summary_sep(layout)
+        self.active_value = self._summary_pair(layout, "Partições Ativas:")
+        self._summary_sep(layout)
+        self.output_value = self._summary_pair(layout, "Saída:")
+        layout.addStretch(1)
+
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
-        progress_card.add(self.progress_bar)
-        self.status_label = muted(self.state.status_text)
-        progress_card.add(self.status_label)
-        layout.addWidget(progress_card)
+        self.progress_bar.setTextVisible(False)
+        self.progress_bar.setFixedSize(80, 8)
+        layout.addWidget(self.progress_bar)
 
-        actions = QHBoxLayout()
-        actions.setSpacing(10)
-        load_button = theme.make_button(t("modern.load_firmware"), "tonal", "⇧")
-        load_button.clicked.connect(self._load_firmware)
-        start_button = theme.make_button(t("modern.start_process"), "filled", "▶")
-        start_button.clicked.connect(self._start_process)
-        save_button = theme.make_button(t("modern.save_project"), "tonal", "✓")
-        save_button.clicked.connect(self._save_project)
-        clean_button = theme.make_button(t("common.clean"), "outlined", "⌫")
-        clean_button.clicked.connect(self._clean_project)
-        for button in (load_button, start_button, save_button, clean_button):
-            actions.addWidget(button)
-        actions.addStretch(1)
-        layout.addLayout(actions)
-        layout.addStretch(1)
-        outer.addWidget(wrap_scroll(content))
+        self._icon_button(layout, "↻", self.t("common.refresh"), self.refresh)
+        self._icon_button(layout, "⇧", self.t("modern.load_firmware"), self._load_firmware)
+        self._icon_button(layout, "▶", self.t("modern.start_process"), self._start_process)
+        self._icon_button(layout, "✓", self.t("modern.save_project"), self._save_project)
+        self._icon_button(layout, "⌫", self.t("common.clean"), self._clean_project)
+        return bar
+
+    def _summary_pair(self, layout: QHBoxLayout, caption: str) -> QLabel:
+        label = QLabel(caption)
+        label.setObjectName("SummaryText")
+        value = QLabel("—")
+        value.setObjectName("SummaryValue")
+        layout.addWidget(label)
+        layout.addWidget(value)
+        return value
+
+    def _summary_sep(self, layout: QHBoxLayout) -> None:
+        sep = QLabel("|")
+        sep.setObjectName("SummarySep")
+        layout.addWidget(sep)
+
+    def _icon_button(self, layout: QHBoxLayout, glyph: str, tooltip: str, callback) -> None:
+        button = theme.make_button(glyph, "text")
+        button.setObjectName("IconButton")
+        button.setToolTip(tooltip)
+        button.setFixedSize(24, 22)
+        button.clicked.connect(lambda _=False: callback())
+        layout.addWidget(button)
 
     # ---------------- data ----------------
     def _project_images(self) -> List[Path]:
@@ -154,85 +138,97 @@ class DashboardView(BaseView):
                 continue
         return list(found.values())
 
-    def _read_props(self) -> Dict[str, str]:
+    def _output_label(self) -> str:
         project = self.state.current_project
-        if not project:
-            return {}
-        for base in (project.work_dir, project.output_dir, project.input_dir):
-            if not base.exists():
-                continue
-            try:
-                found = next(base.rglob("build.prop"), None)
-            except Exception:
-                found = None
-            if found:
-                try:
-                    return read_build_prop(found)
-                except Exception:
-                    return {}
-        return {}
+        if project is None:
+            return "projects/…/output/"
+        return f"projects/{project.name}/output/"
+
+    def _extracted_dir(self, name: str) -> Optional[Path]:
+        project = self.state.current_project
+        if project is None:
+            return None
+        return project.work_dir / "extracted" / name
+
+    def _status_for(self, name: str, image: Path) -> Tuple[str, str]:
+        """Return (status text, colour)."""
+        folder = self._extracted_dir(name)
+        if folder is None or not folder.exists():
+            return "Não extraído", theme.MUTED
+        try:
+            newest = max(
+                (item.stat().st_mtime for item in folder.rglob("*") if item.is_file()),
+                default=0,
+            )
+            if newest > image.stat().st_mtime:
+                return "Modificado", theme.WARNING
+        except Exception:
+            pass
+        return "Pronto", theme.SUCCESS
+
+    def _fs_for(self, name: str, image: Path) -> str:
+        if name.lower() in BOOT_NAMES:
+            return "IMG"
+        try:
+            detected = (self.state.partitions.detect_fs(str(image)) or "?").upper()
+        except Exception:
+            detected = "?"
+        if detected in ("?", "UNKNOWN", "RAW", ""):
+            return "IMG"
+        return detected
 
     # ---------------- refresh ----------------
     def refresh(self) -> None:
         project = self.state.current_project
         images = self._project_images()
         total_size = 0
-        rows = []
+        self.table.setRowCount(0)
         for image in images:
             try:
                 size = image.stat().st_size
             except Exception:
                 size = 0
             total_size += size
-            try:
-                fs = self.state.partitions.detect_fs(image).upper()
-            except Exception:
-                fs = "?"
-            extracted = (project.work_dir / "extracted" / image.stem).exists() if project else False
-            rows.append((image.stem, fs, human_size(size), extracted, str(image)))
+            name = image.stem
+            fs = self._fs_for(name, image)
+            status, status_color = self._status_for(name, image)
 
-        self.card_project.set_value(
-            project.name if project else self.state.t("dashboard.no_projects_short"),
-            str(project.dir) if project else self.state.t("dashboard.no_projects"),
-        )
-        self.card_partitions.set_value(str(len(images)), human_size(total_size))
-        ok, total = self.state.binary_counts()
-        self.card_platform.set_value(get_platform_key(), f"{ok}/{total} {self.state.t('header.binaries')}")
-        try:
-            usage = shutil.disk_usage(str(project.dir) if project else str(Path.home()))
-            self.card_free.set_value(human_size(usage.free), human_size(usage.total))
-        except Exception:
-            self.card_free.set_value("—")
-
-        self.table.setRowCount(0)
-        for name, fs, size, extracted, path in rows:
             row = self.table.rowCount()
             self.table.insertRow(row)
-            self.table.setItem(row, 0, table_item(name, theme.ON_SURFACE))
-            self.table.setItem(row, 1, table_item(fs, theme.MUTED))
-            self.table.setItem(row, 2, table_item(size, theme.MUTED))
-            self.table.setItem(row, 3, table_item(self.state.t("dashboard.partition_extracted") if extracted else self.state.t("dashboard.partition_detected"), theme.SUCCESS if extracted else theme.PRIMARY))
-            self.table.setCellWidget(row, 4, self._actions(name, path, fs if fs not in ("?", "UNKNOWN") else ""))
-        self.partition_count.set_status(str(len(rows)), theme.PRIMARY if rows else theme.MUTED)
-        self._on_progress(self.state.progress)
+            name_item = table_item(name, theme.ON_SURFACE)
+            font = QFont(name_item.font())
+            font.setBold(True)
+            name_item.setFont(font)
+            self.table.setItem(row, 0, name_item)
+            self.table.setCellWidget(row, 1, FsBadge(fs))
+            size_item = table_item(human_size(size, 2), theme.MUTED)
+            size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            self.table.setItem(row, 2, size_item)
+            self.table.setItem(row, 3, table_item(status, status_color))
+            self.table.setCellWidget(row, 4, self._actions(name, str(image), fs))
+
+        self.total_value.setText(human_size(total_size, 2))
+        self.active_value.setText(str(len(images)))
+        self.output_value.setText(self._output_label())
+        self.progress_bar.setValue(int(max(0.0, min(1.0, self.state.progress)) * 100))
 
     def _actions(self, name: str, path: str, fs: str) -> QWidget:
-        holder = QWidget()
-        layout = QHBoxLayout(holder)
-        layout.setContentsMargins(4, 2, 4, 2)
-        layout.setSpacing(4)
-        for label, callback, danger in (
-            (self.t("dashboard.action.extract"), lambda: self._extract_partition(name, path, fs), False),
-            (self.t("dashboard.action.edit"), lambda: self.navigate_requested.emit("project"), False),
-            (self.t("dashboard.action.clear"), lambda: self._clear_partition(name), True),
-        ):
-            button = theme.make_button(label, "text")
-            button.setMinimumHeight(30)
-            if danger:
-                button.setStyleSheet(f"color: {theme.ERROR};")
-            button.clicked.connect(lambda _=False, cb=callback: cb())
-            layout.addWidget(button)
-        return holder
+        if name.lower() in BOOT_NAMES:
+            go_boot = lambda: self.navigate_requested.emit("boot")  # noqa: E731
+            return action_row(
+                [
+                    ("Unpack", go_boot, ""),
+                    ("Patch AVB", go_boot, ""),
+                    ("Repack", go_boot, "accent"),
+                ]
+            )
+        return action_row(
+            [
+                ("Extrair", lambda: self._extract_partition(name, path, fs), ""),
+                ("Repack", lambda: self._repack_partition(name, fs), "accent"),
+                ("Mount", lambda: self._mount_partition(name), ""),
+            ]
+        )
 
     # ---------------- actions ----------------
     def _extract_partition(self, name: str, path: str, fs: str = "") -> None:
@@ -262,6 +258,50 @@ class DashboardView(BaseView):
             fs=detected,
             done=done,
         )
+
+    def _repack_partition(self, name: str, fs: str) -> None:
+        project = self.state.current_project
+        source = self._extracted_dir(name)
+        if project is None or source is None or not source.exists():
+            self.state.toast("Extraia a partição antes de reempacotar.")
+            return
+        suggested = str(project.output_dir / f"{name}.new.img")
+        output, _ = QFileDialog.getSaveFileName(
+            self,
+            self.t("partitions.repack"),
+            suggested,
+            "Images (*.img);;All files (*)",
+        )
+        if not output:
+            return
+        fs_key = fs.lower() if fs.lower() in ("erofs", "ext4", "f2fs") else "erofs"
+        self.state.set_status(self.t("partitions.repacking"))
+
+        def done(result, error):
+            if error:
+                self.state.toast(str(error))
+                self.state.log(f"[ERRO] {name}: {error}", logging.ERROR)
+                return
+            self.state.toast(f"{self.t('partitions.repack_done')}: {name}")
+            self.state.set_status(self.t("partitions.repack_done"))
+            self.refresh()
+
+        self.run_bg(
+            self.state.partitions.repack_partition,
+            str(source),
+            output,
+            fs=fs_key,
+            label=name,
+            done=done,
+        )
+
+    def _mount_partition(self, name: str) -> None:
+        folder = self._extracted_dir(name)
+        if folder is None or not folder.exists():
+            self.state.toast("Extraia a partição antes de abrir.")
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+        self.state.log(f"[OK] {name}: {folder}", logging.INFO)
 
     def _clear_partition(self, name: str) -> None:
         project = self.state.current_project
@@ -354,12 +394,7 @@ class DashboardView(BaseView):
 
     # ---------------- state hooks ----------------
     def _on_progress(self, value: float) -> None:
-        percent = int(max(0.0, min(1.0, value)) * 100)
-        self.progress_bar.setValue(percent)
-        self.progress_label.setText(f"{percent}%")
-
-    def _on_status(self, text: str) -> None:
-        self.status_label.setText(text)
+        self.progress_bar.setValue(int(max(0.0, min(1.0, value)) * 100))
 
     def on_show(self) -> None:
         self.refresh()
@@ -371,7 +406,6 @@ class DashboardView(BaseView):
         for signal, slot in (
             (self.state.projects_changed, self.refresh),
             (self.state.progress_changed, self._on_progress),
-            (self.state.status_changed, self._on_status),
         ):
             try:
                 signal.disconnect(slot)

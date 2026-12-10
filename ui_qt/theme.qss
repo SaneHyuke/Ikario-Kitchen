@@ -1,0 +1,424 @@
+/* =====================================================================
+   UKA Kitchen - Material 3 Expressive Dark (compact desktop density)
+   Accent #52DFB0 · surfaces #121517 / #181C1F / #202529 · border #2A3035
+   Tokens are substituted by ui_qt/theme.py::app_qss().
+   ===================================================================== */
+
+QMainWindow, QDialog { background-color: $surface; }
+QWidget { color: $on_surface; font-size: 12px; }
+QStackedWidget { background: transparent; }
+QScrollArea { background: transparent; border: none; }
+QScrollArea > QWidget > QWidget { background: transparent; }
+QSplitter::handle { background: $outline_variant; }
+QSplitter::handle:horizontal { width: 1px; }
+QSplitter::handle:vertical { height: 1px; }
+
+/* ---------------- Shell chrome ---------------- */
+QFrame#TopBar {
+    background-color: $surface_container_low;
+    border: none;
+    border-bottom: 1px solid $outline_variant;
+}
+QFrame#NavRail {
+    background-color: $surface_container_low;
+    border: none;
+    border-right: 1px solid $outline_variant;
+}
+QFrame#InspectorPanel {
+    background-color: $surface_container_low;
+    border-left: 1px solid $outline_variant;
+}
+QFrame#LogDrawer {
+    background-color: $surface_container_low;
+    border: none;
+    border-top: 1px solid $outline_variant;
+}
+QWidget#LogHeader {
+    background-color: $surface_container;
+    border-bottom: 1px solid $outline_variant;
+}
+QFrame#SummaryBar {
+    background-color: $surface_container_low;
+    border: none;
+    border-bottom: 1px solid $outline_variant;
+}
+QFrame#StatusFooter {
+    background-color: $surface_container;
+    border-top: 1px solid $outline_variant;
+}
+QStatusBar {
+    background-color: $surface_container_low;
+    color: $on_surface_variant;
+    border-top: 1px solid $outline_variant;
+    font-size: 11px;
+}
+QStatusBar::item { border: none; }
+
+/* ---------------- Labels ---------------- */
+QLabel { background: transparent; }
+QLabel#AppTitle { font-size: 13px; font-weight: 700; color: $on_surface; }
+QLabel#AppVersion { font-size: 10px; color: $on_surface_variant; }
+QLabel#Muted { color: $on_surface_variant; }
+QLabel#Hint { font-size: 11px; color: $on_surface_variant; }
+QLabel#FieldLabel { font-size: 11px; color: $on_surface_variant; font-weight: 600; }
+QLabel#PageTitle { font-size: 16px; font-weight: 700; color: $on_surface; }
+QLabel#PageSubtitle { font-size: 11px; color: $on_surface_variant; }
+QLabel#SectionTitle { font-size: 12px; font-weight: 600; color: $on_surface; }
+QLabel#MetricValue { font-size: 16px; font-weight: 700; color: $on_surface; }
+QLabel#MetricTitle { font-size: 10px; font-weight: 600; color: $on_surface_variant; }
+QLabel#Badge { border-radius: 10px; padding: 2px 8px; font-size: 10px; font-weight: 700; }
+QLabel#LogBadge {
+    background-color: $error;
+    color: $on_error;
+    border-radius: 8px;
+    padding: 0 5px;
+    font-size: 9px;
+    font-weight: 700;
+}
+QLabel#SummaryText { color: $on_surface_variant; font-size: 11px; }
+QLabel#SummaryValue { color: $on_surface; font-size: 11px; font-weight: 600; }
+QLabel#SummarySep { color: $outline_variant; font-size: 11px; }
+QLabel#PlatformBadge {
+    color: $on_surface_variant;
+    border: 1px solid $outline_variant;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+}
+QLabel#PillBadge { border-radius: 10px; padding: 2px 9px; font-size: 10px; font-weight: 700; }
+
+/* ---------------- Navigation rail ---------------- */
+QPushButton#RailItem {
+    background-color: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 0;
+}
+QPushButton#RailItem:hover { background-color: $surface_container_high; }
+QPushButton#RailItem:checked { background-color: rgba(82, 223, 176, 0.14); }
+QLabel#RailIcon { color: $on_surface_variant; font-size: 18px; background: transparent; }
+QLabel#RailLabel { color: $on_surface_variant; font-size: 10px; background: transparent; }
+QLabel#RailIcon[active="true"], QLabel#RailLabel[active="true"] { color: $primary; }
+
+/* ---------------- Buttons ---------------- */
+QPushButton {
+    background-color: $surface_container_high;
+    color: $on_surface;
+    border: 1px solid $outline_variant;
+    border-radius: 5px;
+    padding: 3px 10px;
+    min-height: 22px;
+    font-size: 12px;
+    font-weight: 500;
+}
+QToolButton {
+    background-color: transparent;
+    color: $on_surface;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 2px 6px;
+    min-height: 20px;
+    font-size: 12px;
+}
+QPushButton:hover, QToolButton:hover { background-color: $surface_container_highest; }
+QPushButton:pressed, QToolButton:pressed {
+    background-color: $primary_container;
+    color: $on_primary_container;
+}
+QPushButton:disabled, QToolButton:disabled {
+    background-color: $surface_container_low;
+    color: $on_surface_variant;
+    border-color: transparent;
+}
+QPushButton[variant="filled"] {
+    background-color: $primary;
+    color: $on_primary;
+    border: 1px solid $primary;
+    font-weight: 600;
+}
+QPushButton[variant="filled"]:hover { background-color: $inverse_primary; border-color: $inverse_primary; }
+QPushButton[variant="filled"]:pressed {
+    background-color: $primary_container;
+    color: $on_primary_container;
+    border-color: $primary_container;
+}
+QPushButton[variant="tonal"] {
+    background-color: $primary_container;
+    color: $on_primary_container;
+    border: 1px solid $primary_container;
+    font-weight: 600;
+}
+QPushButton[variant="tonal"]:hover { background-color: $secondary_container; color: $on_secondary_container; }
+QPushButton[variant="outlined"] {
+    background-color: transparent;
+    color: $primary;
+    border: 1px solid $outline_variant;
+}
+QPushButton[variant="outlined"]:hover { background-color: $surface_container_high; border-color: $primary; }
+QPushButton[variant="text"] {
+    background-color: transparent;
+    color: $primary;
+    border: 1px solid transparent;
+    padding: 2px 6px;
+}
+QPushButton[variant="text"]:hover { background-color: $surface_container_high; }
+QPushButton[variant="error"] {
+    background-color: transparent;
+    color: $error;
+    border: 1px solid $error_container;
+    font-weight: 600;
+}
+QPushButton[variant="error"]:hover { background-color: $error_container; color: $on_error_container; }
+
+/* Small square icon buttons used in the top bar / tables. */
+QPushButton#IconButton, QToolButton#IconButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 0;
+    min-height: 20px;
+    min-width: 20px;
+    font-size: 13px;
+    color: $on_surface_variant;
+}
+QPushButton#IconButton:hover, QToolButton#IconButton:hover {
+    background-color: $surface_container_high;
+    color: $on_surface;
+}
+QPushButton#IconButton:checked, QToolButton#IconButton:checked {
+    background-color: $primary_container;
+    color: $primary;
+    border-color: $primary;
+}
+
+/* Compact table row actions (24px high). */
+QPushButton#QuickAction {
+    background-color: transparent;
+    color: $on_surface_variant;
+    border: 1px solid $outline_variant;
+    border-radius: 4px;
+    padding: 0 7px;
+    min-height: 22px;
+    max-height: 22px;
+    font-size: 10px;
+    font-weight: 600;
+}
+QPushButton#QuickAction:hover {
+    background-color: $surface_container_high;
+    color: $primary;
+    border-color: $primary;
+}
+QPushButton#QuickAction[variant="accent"] {
+    color: $primary;
+    border-color: rgba(82, 223, 176, 0.45);
+}
+QPushButton#QuickAction[variant="danger"] {
+    color: $error;
+    border-color: rgba(255, 180, 171, 0.35);
+}
+
+/* ---------------- Inputs ---------------- */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit {
+    background-color: $surface_container_high;
+    color: $on_surface;
+    border: 1px solid $outline_variant;
+    border-radius: 5px;
+    padding: 2px 8px;
+    min-height: 24px;
+    font-size: 12px;
+    selection-background-color: $primary;
+    selection-color: $on_primary;
+}
+QComboBox { min-height: 24px; padding: 2px 8px; }
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover {
+    background-color: $surface_container_highest;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
+    border: 1px solid $primary;
+    background-color: $surface_container_highest;
+}
+QLineEdit:disabled, QComboBox:disabled { color: $on_surface_variant; background-color: $surface_container_low; }
+QComboBox::drop-down { border: none; width: 22px; }
+QComboBox QAbstractItemView {
+    background-color: $surface_container;
+    color: $on_surface;
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+    padding: 3px;
+    selection-background-color: $primary_container;
+    selection-color: $on_primary_container;
+}
+QPlainTextEdit, QTextEdit, QTextBrowser {
+    background-color: $surface_container_lowest;
+    color: $on_surface;
+    border: 1px solid $outline_variant;
+    border-radius: 5px;
+    padding: 4px 6px;
+    font-size: 11px;
+    selection-background-color: $primary;
+    selection-color: $on_primary;
+}
+QPlainTextEdit:focus, QTextEdit:focus { border: 1px solid $primary; }
+QPlainTextEdit#LogView {
+    background-color: $console_bg;
+    color: #C9D1CE;
+    border: none;
+    border-radius: 0;
+    padding: 2px 8px;
+    font-family: "JetBrains Mono", "Cascadia Code", "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+}
+
+/* ---------------- Tabs ---------------- */
+QTabWidget::pane {
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+    background-color: $surface_container_low;
+    top: -1px;
+}
+QTabWidget::tab-bar { left: 4px; }
+QTabBar::tab {
+    background: transparent;
+    color: $on_surface_variant;
+    padding: 3px 10px;
+    margin: 1px 1px;
+    border-radius: 5px;
+    font-weight: 500;
+    font-size: 11px;
+}
+QTabBar::tab:hover { background-color: $surface_container_high; color: $on_surface; }
+QTabBar::tab:selected {
+    background-color: $primary_container;
+    color: $primary;
+    font-weight: 700;
+}
+
+/* ---------------- Item views ---------------- */
+QTableWidget, QTableView, QTreeView, QListWidget, QListView {
+    background-color: $surface_container_low;
+    alternate-background-color: $surface_container;
+    color: $on_surface;
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+    gridline-color: $outline_variant;
+    selection-background-color: $primary_container;
+    selection-color: $on_primary_container;
+    outline: none;
+    font-size: 11px;
+}
+QTableWidget::item, QTreeView::item, QListWidget::item {
+    padding: 0 6px;
+    border: none;
+    border-bottom: 1px solid #22272B;
+}
+QTableWidget::item:hover, QTreeView::item:hover, QListWidget::item:hover {
+    background-color: $surface_container_high;
+}
+QListWidget::item:selected, QTreeView::item:selected, QTableWidget::item:selected {
+    background-color: $primary_container;
+    color: $on_primary_container;
+}
+QHeaderView::section {
+    background-color: $surface_container;
+    color: $on_surface_variant;
+    border: none;
+    border-bottom: 1px solid $outline_variant;
+    padding: 3px 6px;
+    font-weight: 600;
+    font-size: 11px;
+}
+QTableCornerButton::section { background-color: $surface_container; border: none; }
+QTableWidget#PartitionTable {
+    background-color: $surface;
+    border: none;
+    border-radius: 0;
+    alternate-background-color: $surface;
+}
+QTableWidget#PartitionTable::item { border-bottom: 1px solid #22272B; }
+
+/* ---------------- Misc controls ---------------- */
+QCheckBox { spacing: 6px; color: $on_surface; font-size: 11px; }
+QCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid $outline;
+    background: transparent;
+}
+QCheckBox::indicator:hover { border-color: $primary; }
+QCheckBox::indicator:checked { background-color: $primary; border-color: $primary; }
+QRadioButton { spacing: 6px; }
+QProgressBar {
+    background-color: $surface_container_highest;
+    border: none;
+    border-radius: 4px;
+    min-height: 8px;
+    max-height: 8px;
+    text-align: center;
+    color: transparent;
+}
+QProgressBar::chunk { background-color: $primary; border-radius: 4px; }
+QSlider::groove:horizontal { height: 4px; background: $surface_container_highest; border-radius: 2px; }
+QSlider::sub-page:horizontal { background: $primary; border-radius: 2px; }
+QSlider::handle:horizontal {
+    background: $primary;
+    width: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+}
+QScrollBar:vertical { background: transparent; width: 8px; margin: 1px; }
+QScrollBar::handle:vertical { background: $outline_variant; border-radius: 4px; min-height: 20px; }
+QScrollBar::handle:vertical:hover { background: $outline; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }
+QScrollBar:horizontal { background: transparent; height: 8px; margin: 1px; }
+QScrollBar::handle:horizontal { background: $outline_variant; border-radius: 4px; min-width: 20px; }
+QScrollBar::handle:horizontal:hover { background: $outline; }
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: none; }
+QMenu {
+    background-color: $surface_container;
+    color: $on_surface;
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+    padding: 4px;
+}
+QMenu::item { padding: 5px 14px; border-radius: 4px; font-size: 12px; }
+QMenu::item:selected { background-color: $primary_container; color: $on_primary_container; }
+QMenu::separator { height: 1px; background: $outline_variant; margin: 4px 6px; }
+QToolTip {
+    background-color: $inverse_surface;
+    color: $inverse_on_surface;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 11px;
+}
+QGroupBox {
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+    margin-top: 10px;
+    padding: 8px;
+    font-weight: 600;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 4px;
+    color: $primary;
+}
+
+/* ---------------- Surfaces / cards ---------------- */
+QFrame#Card, QFrame#MetricCard, QFrame#TonalSurface {
+    background-color: $surface_container_low;
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+}
+QFrame#MetricCard { background-color: $surface_container; }
+QFrame#TonalSurface { background-color: $surface_container; border-radius: 6px; }
+QFrame#ConsoleSurface {
+    background-color: $surface_container_lowest;
+    border: 1px solid $outline_variant;
+    border-radius: 6px;
+}

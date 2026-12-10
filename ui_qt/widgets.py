@@ -31,13 +31,13 @@ from . import theme
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-def human_size(num: float) -> str:
+def human_size(num: float, precision: int = 1) -> str:
     value = float(num or 0)
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if value < 1024 or unit == "TB":
-            return f"{value:.1f} {unit}" if unit != "B" else f"{int(value)} B"
+            return f"{value:.{precision}f} {unit}" if unit != "B" else f"{int(value)} B"
         value /= 1024
-    return f"{value:.1f} TB"
+    return f"{value:.{precision}f} TB"
 
 
 def muted(text: str = "", parent: Optional[QWidget] = None) -> QLabel:
@@ -117,15 +117,21 @@ def read_only_text(height: int = 160, mono: bool = True) -> QPlainTextEdit:
     return edit
 
 
-def data_table(headers: Iterable[str], stretch_last: bool = True) -> QTableWidget:
+def data_table(headers: Iterable[str], stretch_last: bool = True, row_height: int = 32) -> QTableWidget:
     table = QTableWidget(0, len(list(headers)))
     table.setHorizontalHeaderLabels(list(headers))
     table.verticalHeader().setVisible(False)
+    table.verticalHeader().setDefaultSectionSize(row_height)
+    table.verticalHeader().setMinimumSectionSize(24)
     table.setAlternatingRowColors(True)
+    table.setShowGrid(False)
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
     table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    table.setWordWrap(False)
     header = table.horizontalHeader()
+    header.setHighlightSections(False)
+    header.setFixedHeight(28)
     header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
     if stretch_last:
         header.setStretchLastSection(True)
@@ -141,6 +147,71 @@ def table_item(value: object, color: Optional[str] = None) -> QTableWidgetItem:
         item.setForeground(QColor(color))
     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
     return item
+
+
+def _tint(color: str, alpha: float) -> str:
+    from PySide6.QtGui import QColor
+
+    value = QColor(color)
+    return f"rgba({value.red()}, {value.green()}, {value.blue()}, {alpha:.2f})"
+
+
+class FsBadge(QLabel):
+    """Tiny coloured filesystem pill (EROFS/EXT4/F2FS/IMG)."""
+
+    def __init__(self, fs: str = "", parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(18)
+        self.set_fs(fs)
+
+    def set_fs(self, fs: str) -> None:
+        key = (fs or "?").upper().strip()
+        if key not in theme.FS_COLORS:
+            if key.startswith("EROFS"):
+                key = "EROFS"
+            elif key.startswith("EXT"):
+                key = "EXT4"
+            elif key.startswith("F2FS"):
+                key = "F2FS"
+            elif key in ("RAW", "BIN", "BOOT"):
+                key = "IMG"
+            else:
+                key = "UNKNOWN"
+        color = theme.FS_COLORS.get(key, theme.MUTED)
+        self.setText(key)
+        self.setToolTip(key)
+        self.setStyleSheet(
+            "QLabel {"
+            f"background-color: {_tint(color, 0.16)}; color: {color};"
+            "border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 700;"
+            "}"
+        )
+
+
+def quick_action(text: str, callback: Callable[[], None], variant: str = "") -> QPushButton:
+    """Compact 24px-high action button used inside dense table rows."""
+    button = QPushButton(text)
+    button.setObjectName("QuickAction")
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.setFixedHeight(24)
+    if variant:
+        button.setProperty("variant", variant)
+    button.clicked.connect(lambda _=False: callback())
+    return button
+
+
+def action_row(actions: Iterable[tuple[str, Callable[[], None], str]]) -> QWidget:
+    """Horizontal holder for compact row actions."""
+    holder = QWidget()
+    layout = QHBoxLayout(holder)
+    layout.setContentsMargins(4, 1, 4, 1)
+    layout.setSpacing(3)
+    for text, callback, variant in actions:
+        layout.addWidget(quick_action(text, callback, variant))
+    layout.addStretch(1)
+    return holder
 
 
 # ---------------------------------------------------------------------------
@@ -192,9 +263,9 @@ class SectionHeader(QWidget):
         super().__init__(parent)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(8)
         if glyph:
-            layout.addWidget(TonalIcon(glyph, color, 46 if big else 36), 0, Qt.AlignmentFlag.AlignVCenter)
+            layout.addWidget(TonalIcon(glyph, color, 30 if big else 24), 0, Qt.AlignmentFlag.AlignVCenter)
         column = QVBoxLayout()
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(1)
@@ -213,12 +284,12 @@ class SectionHeader(QWidget):
 class Card(QFrame):
     """Tonal card container with a vertical body layout."""
 
-    def __init__(self, parent: Optional[QWidget] = None, padding: int = 12, role: str = "Card"):
+    def __init__(self, parent: Optional[QWidget] = None, padding: int = 8, role: str = "Card"):
         super().__init__(parent)
         self.setObjectName(role)
         self.body = QVBoxLayout(self)
         self.body.setContentsMargins(padding, padding, padding, padding)
-        self.body.setSpacing(8)
+        self.body.setSpacing(5)
 
     def add(self, widget: QWidget, stretch: int = 0) -> QWidget:
         self.body.addWidget(widget, stretch)
@@ -241,10 +312,10 @@ class MetricCard(Card):
         hint_text: str = "",
         parent: Optional[QWidget] = None,
     ):
-        super().__init__(parent, padding=16, role="MetricCard")
+        super().__init__(parent, padding=10, role="MetricCard")
         top = QHBoxLayout()
-        top.setSpacing(10)
-        top.addWidget(TonalIcon(glyph, color, 38))
+        top.setSpacing(8)
+        top.addWidget(TonalIcon(glyph, color, 26))
         title_label = QLabel(title.upper())
         title_label.setObjectName("MetricTitle")
         title_label.setWordWrap(True)
@@ -278,10 +349,10 @@ class PartitionRow(Card):
         on_clear: Optional[Callable[[], None]] = None,
         parent: Optional[QWidget] = None,
     ):
-        super().__init__(parent, padding=12)
+        super().__init__(parent, padding=6)
         row = QHBoxLayout()
-        row.setSpacing(12)
-        row.addWidget(TonalIcon("✓" if extracted else "◇", theme.SUCCESS if extracted else theme.MUTED, 36))
+        row.setSpacing(8)
+        row.addWidget(TonalIcon("✓" if extracted else "◇", theme.SUCCESS if extracted else theme.MUTED, 24))
         column = QVBoxLayout()
         column.setSpacing(1)
         title = QLabel(name)
@@ -340,11 +411,11 @@ class InspectorPanel(QFrame):
         super().__init__(parent)
         self.state = state
         self.setObjectName("InspectorPanel")
-        self.setMinimumWidth(230)
-        self.setMaximumWidth(290)
+        self.setMinimumWidth(220)
+        self.setMaximumWidth(280)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(8)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(5)
 
         layout.addWidget(SectionHeader(state.t("project_inspector.title"), glyph="◈"))
         self.name_row = KeyValueRow(state.t("project_inspector.name"))

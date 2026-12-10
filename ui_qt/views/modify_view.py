@@ -55,8 +55,8 @@ class ModifyView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         self._debloat_entries: List[dict] = []
 
@@ -251,8 +251,8 @@ class ModifyView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         card = Card()
         card.add(SectionHeader(t("tweaks.csc"), t("csc.presets"), glyph="✦"))
@@ -363,8 +363,8 @@ class ModifyView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         card = Card()
         card.add(SectionHeader(t("tweaks.prop_editor"), glyph="✎"))
@@ -463,8 +463,8 @@ class ModifyView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         apk_card = Card()
         apk_card.add(SectionHeader(t("patching.apk_tools"), glyph="◈"))

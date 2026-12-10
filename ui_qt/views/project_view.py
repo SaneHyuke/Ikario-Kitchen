@@ -82,8 +82,8 @@ class ProjectView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         card = Card()
         card.add(SectionHeader(t("extractor.title"), t("extractor.selection"), glyph="⇩"))
@@ -185,8 +185,8 @@ class ProjectView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         extract_card = Card()
         extract_card.add(SectionHeader(t("partitions.extract"), glyph="▦"))
@@ -303,8 +303,8 @@ class ProjectView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         inspect_card = Card()
         inspect_card.add(SectionHeader(t("super.inspect"), glyph="◎"))
@@ -507,8 +507,8 @@ class ProjectView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         card = Card()
         card.add(SectionHeader(t("files.title"), glyph="▤"))

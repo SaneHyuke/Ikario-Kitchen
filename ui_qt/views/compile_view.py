@@ -72,7 +72,7 @@ class CompileView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setContentsMargins(8, 8, 8, 8)
         card = Card()
         card.add(SectionHeader(t("build.flashable"), glyph="▣"))
         self.zip_images = QPlainTextEdit()
@@ -97,7 +97,7 @@ class CompileView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setContentsMargins(8, 8, 8, 8)
         card = Card()
         card.add(SectionHeader("TAR Odin", glyph="▤"))
         self.tar_files = QPlainTextEdit()
@@ -120,7 +120,7 @@ class CompileView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setContentsMargins(8, 8, 8, 8)
         card = Card()
         card.add(SectionHeader(t("build.partition_section"), glyph="◫"))
         self.image_source = QLineEdit()
@@ -151,7 +151,7 @@ class CompileView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setContentsMargins(8, 8, 8, 8)
         card = Card()
         card.add(SectionHeader(t("build.super_section"), glyph="▦"))
         self.super_images = QPlainTextEdit()
@@ -265,8 +265,8 @@ class CompileView(BaseView):
         t = self.t
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
         card = Card()
         card.add(SectionHeader(t("boot.operations"), glyph="◈"))

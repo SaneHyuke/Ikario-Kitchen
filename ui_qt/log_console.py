@@ -1,26 +1,27 @@
-"""Collapsible log console panel for the Qt shell."""
+"""Anchored, collapsible log drawer (110px) for the Qt shell."""
 from __future__ import annotations
 
-import html
+import re
+from datetime import datetime
 from pathlib import Path
 from typing import List, Tuple
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QTextCursor
+from PySide6.QtCore import QRegularExpression
+from PySide6.QtGui import QColor, QSyntaxHighlighter, QTextCharFormat
 from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
-    QTextEdit,
+    QPlainTextEdit,
     QVBoxLayout,
     QWidget,
 )
 
 from . import theme
-from .widgets import TonalIcon
+
+HEADER_HEIGHT = 26
+DRAWER_HEIGHT = 110
 
 
 def classify(line: str) -> str:
@@ -46,101 +47,115 @@ LEVEL_COLORS = {
     "ERROR": theme.ERROR,
 }
 
+_TIMESTAMP = re.compile(r"^\d{2}:\d{2}:\d{2}")
 
-class LogConsole(QFrame):
-    """Bottom drawer with filtering, auto-scroll, clear and export."""
 
-    def __init__(self, state, expanded: bool = False, parent: QWidget | None = None):
+class TimestampHighlighter(QSyntaxHighlighter):
+    """Colours the HH:MM:SS prefix (and log level) in the console."""
+
+    def __init__(self, document):
+        super().__init__(document)
+        stamp = QTextCharFormat()
+        stamp.setForeground(QColor(theme.PRIMARY))
+        self._rules = [
+            (QRegularExpression(r"^\d{2}:\d{2}:\d{2}"), stamp),
+        ]
+        warn = QTextCharFormat()
+        warn.setForeground(QColor(theme.WARNING))
+        self._rules.append((QRegularExpression(r"\|\s*WARNING?\s*\|"), warn))
+        error = QTextCharFormat()
+        error.setForeground(QColor(theme.ERROR))
+        self._rules.append((QRegularExpression(r"\|\s*ERROR\s*\|"), error))
+
+    def highlightBlock(self, text: str) -> None:  # noqa: N802 - Qt override
+        for expression, fmt in self._rules:
+            match = expression.match(text)
+            offset = 0
+            while match.hasMatch() and not match.capturedLength() == 0:
+                start = match.capturedStart()
+                length = match.capturedLength()
+                self.setFormat(start, length, fmt)
+                offset = start + length
+                match = expression.match(text, offset)
+
+
+class LogDrawer(QFrame):
+    """Fixed-height bottom console with a 26px header and a plain-text view."""
+
+    def __init__(self, state, expanded: bool = True, parent: QWidget | None = None):
         super().__init__(parent)
         self.state = state
         self.entries: List[Tuple[str, str]] = []
         self.expanded = bool(expanded)
-        self.setObjectName("LogConsole")
-        self.setMaximumHeight(320)
+        self.setObjectName("LogDrawer")
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(12, 8, 12, 8)
-        root.setSpacing(6)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
 
-        header = QHBoxLayout()
-        header.setSpacing(8)
-        header.addWidget(TonalIcon("⌘", theme.PRIMARY, 30))
-        title = QLabel(state.t("log.title"))
-        title.setObjectName("SectionTitle")
-        header.addWidget(title)
+        header = QWidget()
+        header.setObjectName("LogHeader")
+        header.setFixedHeight(HEADER_HEIGHT)
+        head = QHBoxLayout(header)
+        head.setContentsMargins(6, 0, 6, 0)
+        head.setSpacing(4)
 
-        self.filter_box = QComboBox()
-        for key, label_key in (
-            ("ALL", "m3.filter_all"),
-            ("INFO", "m3.filter_info"),
-            ("WARN", "m3.filter_warn"),
-            ("ERROR", "m3.filter_error"),
-        ):
-            self.filter_box.addItem(state.t(label_key), key)
-        self.filter_box.setFixedWidth(120)
-        self.filter_box.currentIndexChanged.connect(lambda _=0: self._rerender())
-        header.addWidget(self.filter_box)
-
-        self.autoscroll = QCheckBox(state.t("log.autoscroll"))
-        self.autoscroll.setChecked(True)
-        header.addWidget(self.autoscroll)
+        self.toggle_button = theme.make_button("▼ Logs", "text")
+        self.toggle_button.setFixedHeight(20)
+        self.toggle_button.clicked.connect(self.toggle)
+        head.addWidget(self.toggle_button)
 
         self.counter = QLabel("0")
         self.counter.setObjectName("Muted")
-        header.addWidget(self.counter)
-        header.addStretch(1)
+        self.counter.setStyleSheet("font-size: 10px;")
+        head.addWidget(self.counter)
+        head.addStretch(1)
+
+        self.export_button = theme.make_button("⇩", "text")
+        self.export_button.setObjectName("IconButton")
+        self.export_button.setToolTip(state.t("log.export"))
+        self.export_button.setFixedSize(22, 20)
+        self.export_button.clicked.connect(self.export)
+        head.addWidget(self.export_button)
 
         self.clear_button = theme.make_button(state.t("log.clear"), "text")
+        self.clear_button.setFixedHeight(20)
         self.clear_button.clicked.connect(self.clear)
-        header.addWidget(self.clear_button)
-        self.export_button = theme.make_button(state.t("log.export"), "text")
-        self.export_button.clicked.connect(self.export)
-        header.addWidget(self.export_button)
-        self.toggle_button = theme.make_button("⌄", "text")
-        self.toggle_button.setFixedWidth(36)
-        self.toggle_button.clicked.connect(self.toggle)
-        header.addWidget(self.toggle_button)
-        root.addLayout(header)
+        head.addWidget(self.clear_button)
+        root.addWidget(header)
 
-        self.view = QTextEdit()
+        self.view = QPlainTextEdit()
         self.view.setObjectName("LogView")
         self.view.setReadOnly(True)
-        self.view.setFont(theme.font(9, mono=True))
-        self.view.setMinimumHeight(120)
+        self.view.setFrameShape(QFrame.Shape.NoFrame)
+        self.view.setFont(theme.font(8.5, mono=True))
+        self.view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.view.setMinimumHeight(0)
+        self._highlighter = TimestampHighlighter(self.view.document())
         root.addWidget(self.view, 1)
 
         self._log_slot = self.append_line
         self.state.log_added.connect(self._log_slot)
         for line in list(self.state.logs):
-            self.append_line(line, remember=False)
+            self.append_line(line, remember=True)
         self._apply_expanded()
 
     # ---------------- rendering ----------------
-    def _visible(self, level: str) -> bool:
-        selected = self.filter_box.currentData() or "ALL"
-        return selected == "ALL" or selected == level
-
-    def _entry_html(self, level: str, text: str) -> str:
-        color = LEVEL_COLORS.get(level, theme.ON_SURFACE)
-        return f'<span style="color:{color}; white-space:pre-wrap;">{html.escape(text)}</span>'
-
     def append_line(self, line: str, remember: bool = True) -> None:
-        level = classify(line)
         if remember:
-            self.entries.append((level, line))
-        if self._visible(level):
-            self.view.append(self._entry_html(level, line))
-            if self.autoscroll.isChecked():
-                self.view.moveCursor(QTextCursor.MoveOperation.End)
-        self.counter.setText(str(len(self.entries)))
+            self.entries.append((classify(line), line))
+        self.view.appendPlainText(line)
+        if self.entries:
+            self.counter.setText(str(len(self.entries)))
+        bar = self.view.verticalScrollBar()
+        bar.setValue(bar.maximum())
 
     def _rerender(self) -> None:
         self.view.clear()
-        for level, line in self.entries:
-            if self._visible(level):
-                self.view.append(self._entry_html(level, line))
-        if self.autoscroll.isChecked():
-            self.view.moveCursor(QTextCursor.MoveOperation.End)
+        for _level, line in self.entries:
+            self.view.appendPlainText(line)
+        bar = self.view.verticalScrollBar()
+        bar.setValue(bar.maximum())
 
     # ---------------- actions ----------------
     def clear(self) -> None:
@@ -149,7 +164,7 @@ class LogConsole(QFrame):
         self.counter.setText("0")
 
     def export(self) -> None:
-        default = str(Path.home() / "ikario-log.txt")
+        default = str(Path.home() / "uka-kitchen-log.txt")
         path, _ = QFileDialog.getSaveFileName(
             self,
             self.state.t("log.export"),
@@ -159,8 +174,6 @@ class LogConsole(QFrame):
         if not path:
             return
         try:
-            from datetime import datetime
-
             lines = list(self.state.logs)
             if not lines:
                 lines = [text for _level, text in self.entries]
@@ -168,7 +181,7 @@ class LogConsole(QFrame):
             body = "\n".join(lines) if lines else "(nenhuma linha registrada)"
             Path(path).write_text(header + "\n" + body + "\n", encoding="utf-8")
             self.state.toast(self.state.t("log.exported"))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - surfaced in the UI
             self.state.toast(str(exc))
 
     def toggle(self) -> None:
@@ -181,22 +194,19 @@ class LogConsole(QFrame):
 
     def _apply_expanded(self) -> None:
         self.view.setVisible(self.expanded)
-        self.toggle_button.setText("⌄" if self.expanded else "⌃")
+        self.toggle_button.setText("▼ Logs" if self.expanded else "▶ Logs")
+        self.setFixedHeight(DRAWER_HEIGHT if self.expanded else HEADER_HEIGHT)
 
     def retranslate(self) -> None:
         self.clear_button.setText(self.state.t("log.clear"))
-        self.export_button.setText(self.state.t("log.export"))
-        labels = (
-            ("ALL", "m3.filter_all"),
-            ("INFO", "m3.filter_info"),
-            ("WARN", "m3.filter_warn"),
-            ("ERROR", "m3.filter_error"),
-        )
-        for index, (_key, label_key) in enumerate(labels):
-            self.filter_box.setItemText(index, self.state.t(label_key))
+        self.export_button.setToolTip(self.state.t("log.export"))
 
     def dispose(self) -> None:
         try:
             self.state.log_added.disconnect(self._log_slot)
         except Exception:
             pass
+
+
+# Backwards-compatible alias for the old panel name.
+LogConsole = LogDrawer

@@ -39,8 +39,8 @@ class SettingsView(BaseView):
 
         content = QWidget()
         column = QVBoxLayout(content)
-        column.setContentsMargins(18, 16, 18, 18)
-        column.setSpacing(12)
+        column.setContentsMargins(8, 8, 8, 8)
+        column.setSpacing(6)
         column.addWidget(SectionHeader(t("settings.title"), glyph="⚙", big=True))
 
         language_card = Card()

@@ -1,4 +1,4 @@
-"""MIO-style left navigation sidebar for the Qt shell."""
+"""Compact navigation rail (64px) for the Qt shell."""
 from __future__ import annotations
 
 from typing import Dict, List, Tuple
@@ -6,60 +6,99 @@ from typing import Dict, List, Tuple
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QButtonGroup, QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from core.config import APP_NAME, VERSION
-
 from . import theme
 
 
-class Sidebar(QFrame):
-    """Six-destination navigation rail with an M3 selected container."""
+class RailButton(QPushButton):
+    """56x52 checkable destination: glyph on top, 10px label below."""
+
+    def __init__(self, glyph: str, label: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("RailItem")
+        self.setCheckable(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedSize(56, 52)
+
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 5, 0, 4)
+        column.setSpacing(1)
+        self.icon_label = QLabel(glyph)
+        self.icon_label.setObjectName("RailIcon")
+        self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.text_label = QLabel(label)
+        self.text_label.setObjectName("RailLabel")
+        self.text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.text_label.setWordWrap(False)
+        for child in (self.icon_label, self.text_label):
+            child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            column.addWidget(child)
+        self.toggled.connect(self._sync_active)
+
+    def _sync_active(self, checked: bool) -> None:
+        for child in (self.icon_label, self.text_label):
+            child.setProperty("active", "true" if checked else "false")
+            theme.repolish(child)
+
+    def set_label(self, label: str) -> None:
+        self.text_label.setText(label)
+        self.setToolTip(label)
+
+
+class NavigationRail(QFrame):
+    """Five primary destinations plus Settings anchored at the bottom."""
 
     changed = Signal(str)
 
-    DESTINATIONS: List[Tuple[str, str, str]] = [
-        ("start", "⌂", "nav.tab_start"),
-        ("project", "▤", "nav.tab_project"),
-        ("modify", "✎", "nav.tab_modify"),
-        ("compile", "▶", "nav.tab_build"),
-        ("scripts", "⌘", "nav.tab_scripts"),
-        ("settings", "⚙", "nav.tab_settings"),
+    DESTINATIONS: List[Tuple[str, str, str, str]] = [
+        ("extract", "⇩", "nav.extractor", "Extração"),
+        ("partitions", "▦", "nav.partitions", "Partições"),
+        ("boot", "◈", "nav.boot", "Boot"),
+        ("debloater", "✂", "tweaks.debloater", "Debloater"),
+        ("build", "▣", "nav.build", "Build/ZIP"),
     ]
+
+    # Short technical labels that always fit inside the 56px rail buttons.
+    COMPACT_LABELS = {
+        "boot": "Boot",
+        "build": "Build/ZIP",
+        "settings": "Settings",
+    }
 
     def __init__(self, state, parent: QWidget | None = None):
         super().__init__(parent)
         self.state = state
-        self.setObjectName("Sidebar")
-        self._compact = False
-        self._buttons: Dict[str, QPushButton] = {}
+        self.setObjectName("NavRail")
+        self.setFixedWidth(64)
+        self._buttons: Dict[str, RailButton] = {}
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(6, 10, 6, 10)
-        layout.setSpacing(2)
+        layout.setContentsMargins(4, 6, 4, 6)
+        layout.setSpacing(4)
 
-        for key, glyph, label_key in self.DESTINATIONS:
-            button = QPushButton(f"{glyph}   {state.t(label_key)}")
-            button.setObjectName("NavItem")
-            button.setCheckable(True)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setProperty("glyph", glyph)
-            button.setProperty("labelKey", label_key)
-            button.clicked.connect(lambda _=False, k=key: self._on_click(k))
-            self._group.addButton(button)
-            self._buttons[key] = button
-            layout.addWidget(button)
+        for key, glyph, label_key, fallback in self.DESTINATIONS:
+            button = self._make_button(key, glyph, label_key, fallback)
+            layout.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
 
         layout.addStretch(1)
-        self.version_label = QLabel(f"{APP_NAME}\nv{VERSION}")
-        self.version_label.setObjectName("Muted")
-        self.version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.version_label.setStyleSheet(f"color: {theme.ON_SURFACE_VARIANT}; font-size: 10px;")
-        layout.addWidget(self.version_label)
+        settings = self._make_button("settings", "⚙", "nav.settings", "Settings")
+        layout.addWidget(settings, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.select("extract")
 
-        self.setMinimumWidth(56)
-        self.setMaximumWidth(190)
-        self.select("start")
+    def _make_button(self, key: str, glyph: str, label_key: str, fallback: str) -> RailButton:
+        label = self.COMPACT_LABELS.get(key)
+        if label is None:
+            label = self.state.t(label_key)
+            if label == label_key:
+                label = fallback
+        button = RailButton(glyph, label)
+        button.setProperty("labelKey", label_key)
+        button.setProperty("fallback", fallback)
+        button.clicked.connect(lambda _=False, k=key: self._on_click(k))
+        self._group.addButton(button)
+        self._buttons[key] = button
+        return button
 
     # ---------------- events ----------------
     def _on_click(self, key: str) -> None:
@@ -71,31 +110,24 @@ class Sidebar(QFrame):
         if button is not None and not button.isChecked():
             button.setChecked(True)
 
-    # ---------------- responsive ----------------
-    def set_compact(self, compact: bool) -> None:
-        if compact == self._compact:
-            return
-        self._compact = compact
-        for key, button in self._buttons.items():
-            glyph = button.property("glyph")
-            if compact:
-                button.setText(glyph)
-                button.setToolTip(self.state.t(str(button.property("labelKey"))))
-                button.setFixedWidth(44)
-            else:
-                button.setText(f"{glyph}   {self.state.t(str(button.property('labelKey')))}")
-                button.setToolTip("")
-                button.setFixedWidth(178)
-        self.version_label.setVisible(not compact)
-        self.setMaximumWidth(56 if compact else 190)
+    # ---------------- compatibility ----------------
+    def set_compact(self, _compact: bool) -> None:
+        """The rail is always compact; kept for shell compatibility."""
 
     def is_compact(self) -> bool:
-        return self._compact
+        return True
 
     def retranslate(self) -> None:
-        for button in self._buttons.values():
-            glyph = button.property("glyph")
-            label = self.state.t(str(button.property("labelKey")))
-            button.setText(glyph if self._compact else f"{glyph}   {label}")
-            if self._compact:
-                button.setToolTip(label)
+        for name, button in self._buttons.items():
+            key = str(button.property("labelKey"))
+            fallback = str(button.property("fallback"))
+            label = self.COMPACT_LABELS.get(name)
+            if label is None:
+                label = self.state.t(key)
+                if label == key:
+                    label = fallback
+            button.set_label(label)
+
+
+# Backwards-compatible alias for code importing the old name.
+Sidebar = NavigationRail
