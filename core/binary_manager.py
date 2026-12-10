@@ -173,7 +173,9 @@ class BinaryManager:
                 else:
                     raise ValueError(f"Unsupported archive type: {archive}")
             else:
-                raw.replace(dest)
+                # shutil.move handles cross-device moves (e.g. Windows temp on
+                # C: while the workspace and binaries live on D:).
+                shutil.move(str(raw), str(dest))
 
         self.ensure_executable(dest)
         log.info("Tool ready: %s", dest)
