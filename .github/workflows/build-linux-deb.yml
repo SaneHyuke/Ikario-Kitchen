@@ -34,7 +34,7 @@ jobs:
 
       - name: Build Linux app (PyInstaller)
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IkarioKitchen \
+          pyinstaller --noconfirm --clean --windowed --name Uka-Kitchen \
             --add-data "locales:locales" \
             --add-data "assets:assets" \
             --add-data "binaries:binaries" \
@@ -60,7 +60,7 @@ jobs:
 
       - name: Build single-file executable
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name Ikario-Kitchen-linux-x64 \
+          pyinstaller --noconfirm --clean --onefile --windowed --name Uka-Kitchen-linux-x64 \
             --add-data "locales:locales" \
             --add-data "assets:assets" \
             --add-data "binaries:binaries" \
