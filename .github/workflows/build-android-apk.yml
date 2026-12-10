@@ -16,6 +16,8 @@ env:
   ANDROID_ARCH: "arm64-v8a"
   ANDROID_NDK_VERSION: "27.2.12479018"
   HOST_PYTHON: "3.11"
+  # p4a prepends ccache to CC when available, which breaks libffi's configure.
+  USE_CCACHE: "0"
 
 jobs:
   build-android:
@@ -106,12 +108,19 @@ jobs:
             --sdk-path "$ANDROID_HOME" \
             --extra-ignore-dirs ".git,.github,projects,build,dist,android-wheels,__pycache__" \
             --extra-modules "QtWidgets" \
+            --keep-deployment-files \
             --force -v
 
       - name: Collect APK
         run: |
+          APK=$(find . -name "*.apk" -not -path "./dist/*" -not -path "./android-wheels/*" -print -quit 2>/dev/null || true)
+          if [ -z "$APK" ]; then
+            echo "::error::Nenhum APK foi gerado pelo buildozer"
+            find . -name config.log -path "*libffi*" -exec sh -c 'echo "=== $1"; tail -100 "$1"' _ {} \;
+            exit 1
+          fi
           mkdir -p dist
-          find . -name "*.apk" -not -path "./dist/*" -exec cp -v {} dist/ \;
+          cp -v "$APK" dist/
           ls -la dist
 
       - name: Upload artifact
