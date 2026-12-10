@@ -42,19 +42,20 @@ QFrame#SummaryBar {
     border: none;
     border-bottom: 1px solid $outline_variant;
 }
-QFrame#WelcomeHero {
+QFrame#WorkbenchPanel {
     background-color: $surface_container;
     border: 1px solid $outline_variant;
-    border-radius: 12px;
+    border-radius: 8px;
 }
-QFrame#ActionCard {
+QFrame#WorkbenchInspector {
     background-color: $surface_container_low;
     border: 1px solid $outline_variant;
-    border-radius: 10px;
+    border-radius: 8px;
 }
-QFrame#ActionCard:hover {
-    background-color: $surface_container_high;
-    border-color: $primary;
+QFrame#WorkbenchChip {
+    background-color: $surface_container;
+    border: 1px solid $outline_variant;
+    border-radius: 7px;
 }
 QFrame#StatusFooter {
     background-color: $surface_container;
@@ -77,15 +78,14 @@ QLabel#Hint { font-size: 11px; color: $on_surface_variant; }
 QLabel#FieldLabel { font-size: 11px; color: $on_surface_variant; font-weight: 600; }
 QLabel#PageTitle { font-size: 16px; font-weight: 700; color: $on_surface; }
 QLabel#PageSubtitle { font-size: 11px; color: $on_surface_variant; }
-QLabel#HeroEyebrow { color: $primary; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
-QLabel#HeroTitle { color: $on_surface; font-size: 24px; font-weight: 700; }
-QLabel#HeroSubtitle { color: $on_surface_variant; font-size: 12px; }
-QLabel#ActionGlyph { background-color: $primary_container; color: $primary; border-radius: 10px; font-size: 17px; font-weight: 700; }
-QLabel#ActionNumber { color: $on_surface_variant; font-size: 10px; font-weight: 700; }
-QLabel#ActionTitle { color: $on_surface; font-size: 14px; font-weight: 700; }
-QLabel#ActionDescription { color: $on_surface_variant; font-size: 11px; }
-QLabel#ActionOpen { color: $primary; font-size: 10px; font-weight: 700; }
-QLabel#HomeStatus { font-size: 10px; }
+QLabel#WorkbenchTitle { color: $on_surface; font-size: 21px; font-weight: 700; }
+QLabel#WorkbenchSubtitle { color: $on_surface_variant; font-size: 11px; }
+QLabel#ChipCaption { color: $on_surface_variant; font-size: 9px; font-weight: 700; }
+QLabel#ChipValue { color: $on_surface; font-size: 12px; font-weight: 700; }
+QLabel#InspectorTitle { color: $on_surface; font-size: 14px; font-weight: 700; }
+QLabel#InspectorBadge { background: $primary_container; color: $on_primary_container; border-radius: 9px; padding: 3px 8px; font-size: 9px; font-weight: 700; }
+QLabel#InspectorCaption { color: $on_surface_variant; font-size: 9px; font-weight: 700; }
+QLabel#InspectorValue { color: $on_surface; font-size: 11px; }
 QLabel#SectionTitle { font-size: 12px; font-weight: 600; color: $on_surface; }
 QLabel#MetricValue { font-size: 16px; font-weight: 700; color: $on_surface; }
 QLabel#MetricTitle { font-size: 10px; font-weight: 600; color: $on_surface_variant; }
@@ -115,13 +115,13 @@ QLabel#PillBadge { border-radius: 10px; padding: 2px 9px; font-size: 10px; font-
 QPushButton#RailItem {
     background-color: transparent;
     border: none;
-    border-radius: 10px;
+    border-radius: 7px;
     padding: 0;
 }
 QPushButton#RailItem:hover { background-color: $surface_container_high; }
 QPushButton#RailItem:checked { background-color: rgba(82, 223, 176, 0.14); }
-QLabel#RailIcon { color: $on_surface_variant; font-size: 18px; background: transparent; }
-QLabel#RailLabel { color: $on_surface_variant; font-size: 10px; background: transparent; }
+QLabel#RailIcon { color: $on_surface_variant; font-size: 16px; background: transparent; }
+QLabel#RailLabel { color: $on_surface_variant; font-size: 11px; background: transparent; }
 QLabel#RailIcon[active="true"], QLabel#RailLabel[active="true"] { color: $primary; }
 
 /* ---------------- Buttons ---------------- */

@@ -4,31 +4,35 @@ from __future__ import annotations
 from typing import Dict, List, Tuple
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QButtonGroup, QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from . import theme
 
 
 class RailButton(QPushButton):
-    """56x52 checkable destination: glyph on top, 10px label below."""
+    """Full-width destination with a compact icon and readable label."""
 
     def __init__(self, glyph: str, label: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.setObjectName("RailItem")
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedSize(56, 52)
+        self.setFixedSize(168, 38)
 
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 5, 0, 4)
-        column.setSpacing(1)
+        column = QHBoxLayout(self)
+        column.setContentsMargins(10, 0, 8, 0)
+        column.setSpacing(10)
         self.icon_label = QLabel(glyph)
         self.icon_label.setObjectName("RailIcon")
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.icon_label.setFixedWidth(22)
         self.text_label = QLabel(label)
         self.text_label.setObjectName("RailLabel")
-        self.text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.text_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.text_label.setWordWrap(False)
+        from PySide6.QtWidgets import QSizePolicy
+
+        self.text_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         for child in (self.icon_label, self.text_label):
             child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
             column.addWidget(child)
@@ -45,7 +49,7 @@ class RailButton(QPushButton):
 
 
 class NavigationRail(QFrame):
-    """Five primary destinations plus Settings anchored at the bottom."""
+    """Project workflow navigation with Settings anchored at the bottom."""
 
     changed = Signal(str)
 
@@ -58,7 +62,7 @@ class NavigationRail(QFrame):
         ("build", "▣", "nav.build", "Build/ZIP"),
     ]
 
-    # Short technical labels that always fit inside the 56px rail buttons.
+    # Short labels keep the workflow list easy to scan.
     COMPACT_LABELS = {
         "boot": "Boot",
         "build": "Build/ZIP",
@@ -69,14 +73,14 @@ class NavigationRail(QFrame):
         super().__init__(parent)
         self.state = state
         self.setObjectName("NavRail")
-        self.setFixedWidth(64)
+        self.setFixedWidth(188)
         self._buttons: Dict[str, RailButton] = {}
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(4, 6, 4, 6)
-        layout.setSpacing(4)
+        layout.setContentsMargins(10, 12, 10, 12)
+        layout.setSpacing(5)
 
         for key, glyph, label_key, fallback in self.DESTINATIONS:
             button = self._make_button(key, glyph, label_key, fallback)

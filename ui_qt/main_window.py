@@ -279,7 +279,8 @@ class MainWindow(QMainWindow):
         self._rail_targets = {
             "home": (self._pages[id(self.dashboard)], self.dashboard, None),
             "extract": (self._pages[id(self.project_view)], self.project_view, 0),
-            "partitions": (self._pages[id(self.dashboard)], self.dashboard, None),
+            "partitions": (self._pages[id(self.project_view)], self.project_view, 1),
+            "files": (self._pages[id(self.project_view)], self.project_view, 3),
             "boot": (self._pages[id(self.compile_view)], self.compile_view, 1),
             "debloater": (self._pages[id(self.modify_view)], self.modify_view, 0),
             "build": (self._pages[id(self.compile_view)], self.compile_view, 0),
