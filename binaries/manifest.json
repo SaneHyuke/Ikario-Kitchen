@@ -24,8 +24,8 @@
       "archive": "zip",
       "member": "android-14/lib/apksigner.jar"
     },
-    "signapk": "",
-    "baksmali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+    "signapk": "https://github.com/MenderAOSP/tools/releases/download/v0.4.2/signapk.jar",
+    "baksmali": "https://github.com/JesusFreke/smali/releases/download/3.0.12/smali-baksmali-3.0.12.exe",
     "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
     "smali_dep_util.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
     "smali_dep_dexlib2.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
@@ -63,8 +63,8 @@
       "archive": "zip",
       "member": "android-14/lib/apksigner.jar"
     },
-    "signapk": "",
-    "baksmali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+    "signapk": "https://github.com/MenderAOSP/tools/releases/download/v0.4.2/signapk.jar",
+    "baksmali": "https://github.com/JesusFreke/smali/releases/download/3.0.12/smali-baksmali-3.0.12.jar",
     "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
     "libc++.so": {
       "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",

@@ -1,0 +1,7 @@
+{
+  "name": "extractor-helper",
+  "version": "0.1.0",
+  "description": "Helper utilities for partition extraction",
+  "author": "SaneHyuke",
+  "enabled": true
+}

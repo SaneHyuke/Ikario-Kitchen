@@ -42,6 +42,20 @@ QFrame#SummaryBar {
     border: none;
     border-bottom: 1px solid $outline_variant;
 }
+QFrame#WelcomeHero {
+    background-color: $surface_container;
+    border: 1px solid $outline_variant;
+    border-radius: 12px;
+}
+QFrame#ActionCard {
+    background-color: $surface_container_low;
+    border: 1px solid $outline_variant;
+    border-radius: 10px;
+}
+QFrame#ActionCard:hover {
+    background-color: $surface_container_high;
+    border-color: $primary;
+}
 QFrame#StatusFooter {
     background-color: $surface_container;
     border-top: 1px solid $outline_variant;
@@ -63,6 +77,15 @@ QLabel#Hint { font-size: 11px; color: $on_surface_variant; }
 QLabel#FieldLabel { font-size: 11px; color: $on_surface_variant; font-weight: 600; }
 QLabel#PageTitle { font-size: 16px; font-weight: 700; color: $on_surface; }
 QLabel#PageSubtitle { font-size: 11px; color: $on_surface_variant; }
+QLabel#HeroEyebrow { color: $primary; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+QLabel#HeroTitle { color: $on_surface; font-size: 24px; font-weight: 700; }
+QLabel#HeroSubtitle { color: $on_surface_variant; font-size: 12px; }
+QLabel#ActionGlyph { background-color: $primary_container; color: $primary; border-radius: 10px; font-size: 17px; font-weight: 700; }
+QLabel#ActionNumber { color: $on_surface_variant; font-size: 10px; font-weight: 700; }
+QLabel#ActionTitle { color: $on_surface; font-size: 14px; font-weight: 700; }
+QLabel#ActionDescription { color: $on_surface_variant; font-size: 11px; }
+QLabel#ActionOpen { color: $primary; font-size: 10px; font-weight: 700; }
+QLabel#HomeStatus { font-size: 10px; }
 QLabel#SectionTitle { font-size: 12px; font-weight: 600; color: $on_surface; }
 QLabel#MetricValue { font-size: 16px; font-weight: 700; color: $on_surface; }
 QLabel#MetricTitle { font-size: 10px; font-weight: 600; color: $on_surface_variant; }

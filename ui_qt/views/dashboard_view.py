@@ -1,414 +1,172 @@
-"""Dense partition workspace: 28px summary bar + compact partition table."""
+"""Project home: a calm, action-first starting point for UKA Kitchen."""
 from __future__ import annotations
 
-import logging
-import shutil
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Optional
 
-from PySide6.QtCore import Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFont
-from PySide6.QtWidgets import (
-    QFileDialog,
-    QFrame,
-    QHBoxLayout,
-    QHeaderView,
-    QLabel,
-    QProgressBar,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import theme
-from ..widgets import FsBadge, action_row, data_table, human_size, table_item
+from ..widgets import Card, MetricCard, SectionHeader, hint, human_size
 from .base_view import BaseView
-
-BOOT_NAMES = {"boot", "init_boot", "vendor_boot", "recovery", "dtbo", "vbmeta", "vendor_kernel_boot"}
 
 
 class DashboardView(BaseView):
-    """Central partition table with quick actions for system and boot images."""
+    """Welcome panel with project status and shortcuts into existing workflows."""
 
     view_key = "dashboard"
     navigate_requested = Signal(str)
+    new_project_requested = Signal()
 
     def __init__(self, state, parent: Optional[QWidget] = None):
         super().__init__(state, parent)
         self._build()
         self.state.projects_changed.connect(self.refresh)
+        self.state.project_changed.connect(self.refresh)
         self.state.progress_changed.connect(self._on_progress)
         self.refresh()
 
-    # ---------------- construction ----------------
     def _build(self) -> None:
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(26, 22, 26, 20)
+        root.setSpacing(16)
 
-        outer.addWidget(self._build_summary_bar())
-        self.table = data_table(
-            [
-                self.t("dashboard.partition_name"),
-                self.t("dashboard.partition_fs"),
-                self.t("dashboard.partition_size"),
-                self.t("dashboard.partition_status"),
-                self.t("dashboard.partition_actions"),
-            ],
-            row_height=34,
-        )
-        self.table.setObjectName("PartitionTable")
-        self.table.setShowGrid(False)
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        self.table.setColumnWidth(1, 74)
-        self.table.setColumnWidth(2, 92)
-        self.table.setColumnWidth(3, 108)
-        outer.addWidget(self.table, 1)
+        hero = QFrame()
+        hero.setObjectName("WelcomeHero")
+        hero_layout = QHBoxLayout(hero)
+        hero_layout.setContentsMargins(22, 20, 22, 20)
+        hero_layout.setSpacing(20)
 
-    def _build_summary_bar(self) -> QFrame:
-        bar = QFrame()
-        bar.setObjectName("SummaryBar")
-        bar.setFixedHeight(28)
-        layout = QHBoxLayout(bar)
-        layout.setContentsMargins(8, 0, 6, 0)
-        layout.setSpacing(5)
+        intro = QVBoxLayout()
+        intro.setSpacing(5)
+        eyebrow = QLabel("UKA KITCHEN  /  ROM WORKSPACE")
+        eyebrow.setObjectName("HeroEyebrow")
+        intro.addWidget(eyebrow)
+        self.title = QLabel("Sua próxima ROM começa aqui")
+        self.title.setObjectName("HeroTitle")
+        self.title.setWordWrap(True)
+        intro.addWidget(self.title)
+        self.subtitle = QLabel("Organize os arquivos, edite partições e prepare um pacote pronto para flash.")
+        self.subtitle.setObjectName("HeroSubtitle")
+        self.subtitle.setWordWrap(True)
+        intro.addWidget(self.subtitle)
+        hero_layout.addLayout(intro, 1)
 
-        self.total_value = self._summary_pair(layout, "Tamanho Total:")
-        self._summary_sep(layout)
-        self.active_value = self._summary_pair(layout, "Partições Ativas:")
-        self._summary_sep(layout)
-        self.output_value = self._summary_pair(layout, "Saída:")
-        layout.addStretch(1)
+        hero_actions = QVBoxLayout()
+        hero_actions.setSpacing(8)
+        self.primary_action = theme.make_button("Selecionar firmware", "filled", "⇧")
+        self.primary_action.setMinimumHeight(38)
+        self.primary_action.clicked.connect(lambda: self.navigate_requested.emit("extract"))
+        hero_actions.addWidget(self.primary_action)
+        self.new_action = theme.make_button("Novo projeto", "outlined", "+")
+        self.new_action.setMinimumHeight(34)
+        self.new_action.clicked.connect(self.new_project_requested.emit)
+        hero_actions.addWidget(self.new_action)
+        hero_layout.addLayout(hero_actions)
+        root.addWidget(hero)
 
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, 100)
-        self.progress_bar.setValue(0)
-        self.progress_bar.setTextVisible(False)
-        self.progress_bar.setFixedSize(80, 8)
-        layout.addWidget(self.progress_bar)
+        summary = QHBoxLayout()
+        summary.setSpacing(12)
+        self.project_metric = MetricCard("Projeto ativo", "Nenhum", "◈", theme.PRIMARY, "Crie ou selecione um projeto")
+        self.files_metric = MetricCard("Imagens encontradas", "0", "▦", "#7FB4FF", "Na pasta de entrada, trabalho e saída")
+        self.output_metric = MetricCard("Pasta de saída", "—", "↗", "#C7A0FF", "O pacote compilado será salvo aqui")
+        for card in (self.project_metric, self.files_metric, self.output_metric):
+            card.setMinimumHeight(100)
+            summary.addWidget(card, 1)
+        root.addLayout(summary)
 
-        self._icon_button(layout, "↻", self.t("common.refresh"), self.refresh)
-        self._icon_button(layout, "⇧", self.t("modern.load_firmware"), self._load_firmware)
-        self._icon_button(layout, "▶", self.t("modern.start_process"), self._start_process)
-        self._icon_button(layout, "✓", self.t("modern.save_project"), self._save_project)
-        self._icon_button(layout, "⌫", self.t("common.clean"), self._clean_project)
-        return bar
+        section = SectionHeader("Acesso rápido", "Continue o fluxo da sua ROM por uma destas áreas.", "✦", big=True)
+        root.addWidget(section)
 
-    def _summary_pair(self, layout: QHBoxLayout, caption: str) -> QLabel:
-        label = QLabel(caption)
-        label.setObjectName("SummaryText")
-        value = QLabel("—")
-        value.setObjectName("SummaryValue")
-        layout.addWidget(label)
-        layout.addWidget(value)
-        return value
+        actions = QHBoxLayout()
+        actions.setSpacing(12)
+        self._action_card(actions, "01", "Extrair firmware", "Importe ZIP, payload.bin, super.img ou imagens.", "⇩", "extract", theme.PRIMARY)
+        self._action_card(actions, "02", "Editar partições", "Extraia, inspecione e reempacote imagens.", "▦", "partitions", "#7FB4FF")
+        self._action_card(actions, "03", "Boot e kernel", "Descompacte imagens e ajuste opções de boot.", "◈", "boot", "#FFC46B")
+        self._action_card(actions, "04", "Debloater", "Revise aplicativos e personalizações do sistema.", "✂", "debloater", "#C7A0FF")
+        root.addLayout(actions)
 
-    def _summary_sep(self, layout: QHBoxLayout) -> None:
-        sep = QLabel("|")
-        sep.setObjectName("SummarySep")
-        layout.addWidget(sep)
+        footer = QHBoxLayout()
+        self.project_path_label = hint("Selecione um projeto para ver os detalhes.")
+        self.project_path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        footer.addWidget(self.project_path_label, 1)
+        self.binary_label = QLabel("")
+        self.binary_label.setObjectName("HomeStatus")
+        footer.addWidget(self.binary_label)
+        root.addLayout(footer)
+        root.addStretch(1)
 
-    def _icon_button(self, layout: QHBoxLayout, glyph: str, tooltip: str, callback) -> None:
-        button = theme.make_button(glyph, "text")
-        button.setObjectName("IconButton")
-        button.setToolTip(tooltip)
-        button.setFixedSize(24, 22)
-        button.clicked.connect(lambda _=False: callback())
-        layout.addWidget(button)
+    def _action_card(self, layout: QHBoxLayout, number: str, title: str, description: str, glyph: str, destination: str, color: str) -> None:
+        card = Card(padding=14, role="ActionCard")
+        card.setCursor(Qt.CursorShape.PointingHandCursor)
+        card.setMinimumHeight(140)
+        top = QHBoxLayout()
+        icon = QLabel(glyph)
+        icon.setObjectName("ActionGlyph")
+        icon.setProperty("accent", color)
+        icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon.setFixedSize(36, 36)
+        top.addWidget(icon)
+        top.addStretch(1)
+        index = QLabel(number)
+        index.setObjectName("ActionNumber")
+        top.addWidget(index)
+        card.add_layout(top)
+        name = QLabel(title)
+        name.setObjectName("ActionTitle")
+        card.add(name)
+        detail = QLabel(description)
+        detail.setObjectName("ActionDescription")
+        detail.setWordWrap(True)
+        card.add(detail, 1)
+        open_label = QLabel("Abrir área  ↗")
+        open_label.setObjectName("ActionOpen")
+        card.add(open_label)
+        card.mousePressEvent = lambda event, key=destination: self.navigate_requested.emit(key)  # type: ignore[method-assign]
+        layout.addWidget(card, 1)
 
-    # ---------------- data ----------------
-    def _project_images(self) -> List[Path]:
+    def refresh(self, *_args) -> None:
         project = self.state.current_project
-        if not project:
-            return []
-        found: Dict[str, Path] = {}
-        for folder in (project.work_dir, project.input_dir, project.output_dir):
-            if not folder.exists():
-                continue
-            try:
-                for image in sorted(folder.rglob("*.img")):
-                    found.setdefault(image.name.lower(), image)
-                    if len(found) >= 64:
-                        break
-            except Exception:
-                continue
-        return list(found.values())
-
-    def _output_label(self) -> str:
-        project = self.state.current_project
+        images: dict[str, Path] = {}
+        if project is not None:
+            for folder in (project.input_dir, project.work_dir, project.output_dir):
+                try:
+                    for image in folder.rglob("*.img"):
+                        images.setdefault(image.name.lower(), image)
+                        if len(images) >= 128:
+                            break
+                except (OSError, AttributeError):
+                    continue
         if project is None:
-            return "projects/…/output/"
-        return f"projects/{project.name}/output/"
-
-    def _extracted_dir(self, name: str) -> Optional[Path]:
-        project = self.state.current_project
-        if project is None:
-            return None
-        return project.work_dir / "extracted" / name
-
-    def _status_for(self, name: str, image: Path) -> Tuple[str, str]:
-        """Return (status text, colour)."""
-        folder = self._extracted_dir(name)
-        if folder is None or not folder.exists():
-            return "Não extraído", theme.MUTED
+            self.project_metric.set_value("Nenhum", "Crie ou selecione um projeto")
+            self.files_metric.set_value("0", "Nenhuma imagem carregada")
+            self.output_metric.set_value("—", "Aguardando projeto")
+            self.project_path_label.setText("Crie um projeto ou selecione um existente no topo para começar.")
+            self.title.setText("Sua próxima ROM começa aqui")
+            self.subtitle.setText("Organize os arquivos, edite partições e prepare um pacote pronto para flash.")
+            self.primary_action.setText("Selecionar firmware")
+        else:
+            total = 0
+            for image in images.values():
+                try:
+                    total += image.stat().st_size
+                except OSError:
+                    pass
+            self.project_metric.set_value(project.name, "Projeto pronto para continuar")
+            self.files_metric.set_value(str(len(images)), f"{human_size(total, 1)} em imagens detectadas")
+            self.output_metric.set_value("output/", "Pasta do projeto")
+            self.project_path_label.setText(f"Projeto: {project.dir}")
+            self.title.setText(f"Olá, {project.name}")
+            self.subtitle.setText("Seu espaço de trabalho está pronto. Escolha uma etapa para continuar a edição da ROM.")
+            self.primary_action.setText("Continuar extração")
         try:
-            newest = max(
-                (item.stat().st_mtime for item in folder.rglob("*") if item.is_file()),
-                default=0,
-            )
-            if newest > image.stat().st_mtime:
-                return "Modificado", theme.WARNING
+            ok, count = self.state.binary_counts()
+            self.binary_label.setText(f"Ferramentas: {ok}/{count} disponíveis")
+            theme.pill_style(self.binary_label, theme.SUCCESS if count and ok == count else theme.WARNING)
         except Exception:
-            pass
-        return "Pronto", theme.SUCCESS
+            self.binary_label.setText("Ferramentas externas")
 
-    def _fs_for(self, name: str, image: Path) -> str:
-        if name.lower() in BOOT_NAMES:
-            return "IMG"
-        try:
-            detected = (self.state.partitions.detect_fs(str(image)) or "?").upper()
-        except Exception:
-            detected = "?"
-        if detected in ("?", "UNKNOWN", "RAW", ""):
-            return "IMG"
-        return detected
-
-    # ---------------- refresh ----------------
-    def refresh(self) -> None:
-        project = self.state.current_project
-        images = self._project_images()
-        total_size = 0
-        self.table.setRowCount(0)
-        for image in images:
-            try:
-                size = image.stat().st_size
-            except Exception:
-                size = 0
-            total_size += size
-            name = image.stem
-            fs = self._fs_for(name, image)
-            status, status_color = self._status_for(name, image)
-
-            row = self.table.rowCount()
-            self.table.insertRow(row)
-            name_item = table_item(name, theme.ON_SURFACE)
-            font = QFont(name_item.font())
-            font.setBold(True)
-            name_item.setFont(font)
-            self.table.setItem(row, 0, name_item)
-            self.table.setCellWidget(row, 1, FsBadge(fs))
-            size_item = table_item(human_size(size, 2), theme.MUTED)
-            size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            self.table.setItem(row, 2, size_item)
-            self.table.setItem(row, 3, table_item(status, status_color))
-            self.table.setCellWidget(row, 4, self._actions(name, str(image), fs))
-
-        self.total_value.setText(human_size(total_size, 2))
-        self.active_value.setText(str(len(images)))
-        self.output_value.setText(self._output_label())
-        self.progress_bar.setValue(int(max(0.0, min(1.0, self.state.progress)) * 100))
-
-    def _actions(self, name: str, path: str, fs: str) -> QWidget:
-        if name.lower() in BOOT_NAMES:
-            go_boot = lambda: self.navigate_requested.emit("boot")  # noqa: E731
-            return action_row(
-                [
-                    ("Unpack", go_boot, ""),
-                    ("Patch AVB", go_boot, ""),
-                    ("Repack", go_boot, "accent"),
-                ]
-            )
-        return action_row(
-            [
-                ("Extrair", lambda: self._extract_partition(name, path, fs), ""),
-                ("Repack", lambda: self._repack_partition(name, fs), "accent"),
-                ("Mount", lambda: self._mount_partition(name), ""),
-            ]
-        )
-
-    # ---------------- actions ----------------
-    def _extract_partition(self, name: str, path: str, fs: str = "") -> None:
-        project = self.state.current_project
-        if project is None:
-            self.state.toast(self.t("dashboard.no_projects"))
-            return
-        out_dir = project.work_dir / "extracted" / name
-        self.state.set_status(self.t("dashboard.partition_extracting"))
-        self.state.set_progress(0.1)
-        detected = fs.lower() if fs.lower() in ("erofs", "ext4", "f2fs") else None
-
-        def done(result, error):
-            self.state.set_progress(0.0 if error else 1.0)
-            if error:
-                self.state.log(f"[ERRO] {name}: {error}", logging.ERROR)
-                self.state.toast(str(error))
-            else:
-                self.state.log(f"[OK] {self.t('dashboard.action.extracted')}: {name}", logging.INFO)
-                self.state.toast(f"{self.t('dashboard.action.extracted')}: {name}")
-            self.refresh()
-
-        self.run_bg(
-            self.state.partitions.extract_partition,
-            path,
-            str(out_dir),
-            fs=detected,
-            done=done,
-        )
-
-    def _repack_partition(self, name: str, fs: str) -> None:
-        project = self.state.current_project
-        source = self._extracted_dir(name)
-        if project is None or source is None or not source.exists():
-            self.state.toast("Extraia a partição antes de reempacotar.")
-            return
-        suggested = str(project.output_dir / f"{name}.new.img")
-        output, _ = QFileDialog.getSaveFileName(
-            self,
-            self.t("partitions.repack"),
-            suggested,
-            "Images (*.img);;All files (*)",
-        )
-        if not output:
-            return
-        fs_key = fs.lower() if fs.lower() in ("erofs", "ext4", "f2fs") else "erofs"
-        self.state.set_status(self.t("partitions.repacking"))
-
-        def done(result, error):
-            if error:
-                self.state.toast(str(error))
-                self.state.log(f"[ERRO] {name}: {error}", logging.ERROR)
-                return
-            self.state.toast(f"{self.t('partitions.repack_done')}: {name}")
-            self.state.set_status(self.t("partitions.repack_done"))
-            self.refresh()
-
-        self.run_bg(
-            self.state.partitions.repack_partition,
-            str(source),
-            output,
-            fs=fs_key,
-            label=name,
-            done=done,
-        )
-
-    def _mount_partition(self, name: str) -> None:
-        folder = self._extracted_dir(name)
-        if folder is None or not folder.exists():
-            self.state.toast("Extraia a partição antes de abrir.")
-            return
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
-        self.state.log(f"[OK] {name}: {folder}", logging.INFO)
-
-    def _clear_partition(self, name: str) -> None:
-        project = self.state.current_project
-        if project is None:
-            self.state.toast(self.t("dashboard.no_projects"))
-            return
-        target = project.work_dir / "extracted" / name
-        try:
-            base = (project.work_dir / "extracted").resolve()
-            resolved = target.resolve()
-            if resolved != base and base not in resolved.parents:
-                raise ValueError("Invalid extraction path")
-            if target.exists():
-                shutil.rmtree(target)
-            self.state.log(f"[OK] {self.t('dashboard.action.cleared')}: {name}", logging.INFO)
-            self.state.toast(f"{self.t('dashboard.action.cleared')}: {name}")
-            self.refresh()
-        except Exception as exc:
-            self.state.log(str(exc), logging.ERROR)
-            self.state.toast(str(exc))
-
-    def _load_firmware(self) -> None:
-        project = self.state.current_project
-        if project is None:
-            self.state.toast(self.t("dashboard.no_projects"))
-            return
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            self.t("modern.load_firmware"),
-            "",
-            "Firmware (*.zip *.tar *.tar.md5 *.ozip *.bin *.img);;All files (*)",
-        )
-        if not path:
-            return
-
-        def done(result, error):
-            if error:
-                self.state.toast(str(error))
-                return
-            self.state.toast(f"{self.t('dashboard.imported')}: {Path(str(result)).name}")
-            self.refresh()
-
-        self.run_bg(self.state.project_manager.import_input, project.name, path, done=done)
-
-    def _start_process(self) -> None:
-        project = self.state.current_project
-        if project is None:
-            self.state.toast(self.t("dashboard.no_projects"))
-            return
-        images = [str(p) for p in self._project_images()]
-        if not images:
-            self.state.toast(self.t("dashboard.action.select_input"))
-            return
-        output = str(project.output_dir / "IkarioROM-flashable.zip")
-        self.state.set_status(self.t("dashboard.kitchen_starting"))
-        self.state.set_progress(0.1)
-
-        def done(result, error):
-            self.state.set_progress(0.0 if error else 1.0)
-            if error:
-                self.state.set_status(self.t("dashboard.kitchen_failed"))
-                self.state.toast(str(error))
-            else:
-                self.state.set_status(self.t("dashboard.kitchen_done"))
-                self.state.toast(f"{self.t('dashboard.kitchen_done')}: {result.get('output', output)}")
-
-        self.run_bg(self.state.builder.build_flashable_zip, output, images, done=done)
-
-    def _save_project(self) -> None:
-        project = self.state.current_project
-        if project is None:
-            return
-        try:
-            self.state.project_manager.save_project(project)
-            self.state.toast(self.t("modern.save_project"))
-        except Exception as exc:
-            self.state.toast(str(exc))
-
-    def _clean_project(self) -> None:
-        project = self.state.current_project
-        if project is None:
-            self.state.toast(self.t("dashboard.no_projects"))
-            return
-        try:
-            self.state.clean_project(project.name, keep_input=True)
-            self.state.toast(self.t("dashboard.cleaned"))
-            self.refresh()
-        except Exception as exc:
-            self.state.toast(str(exc))
-
-    # ---------------- state hooks ----------------
-    def _on_progress(self, value: float) -> None:
-        self.progress_bar.setValue(int(max(0.0, min(1.0, value)) * 100))
-
-    def on_show(self) -> None:
-        self.refresh()
-
-    def on_project_changed(self) -> None:
-        self.refresh()
-
-    def dispose(self) -> None:
-        for signal, slot in (
-            (self.state.projects_changed, self.refresh),
-            (self.state.progress_changed, self._on_progress),
-        ):
-            try:
-                signal.disconnect(slot)
-            except Exception:
-                pass
-        super().dispose()
+    def _on_progress(self, _value: float) -> None:
+        # Keep the home view responsive to operation progress via the shared status area.
+        pass

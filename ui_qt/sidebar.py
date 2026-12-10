@@ -50,6 +50,7 @@ class NavigationRail(QFrame):
     changed = Signal(str)
 
     DESTINATIONS: List[Tuple[str, str, str, str]] = [
+        ("home", "⌂", "nav.home", "Início"),
         ("extract", "⇩", "nav.extractor", "Extração"),
         ("partitions", "▦", "nav.partitions", "Partições"),
         ("boot", "◈", "nav.boot", "Boot"),

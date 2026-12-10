@@ -111,7 +111,7 @@ class MainWindow(QMainWindow):
             self.resize(1280, 800)
 
         self._updating_projects = False
-        self._current_rail = "partitions"
+        self._current_rail = "home"
         self._rail_targets: Dict[str, Tuple[QWidget, QWidget, Optional[int]]] = {}
         self._pages: Dict[int, QWidget] = {}
 
@@ -255,6 +255,7 @@ class MainWindow(QMainWindow):
 
     def _build_pages(self) -> None:
         self.dashboard = DashboardView(self.state)
+        self.dashboard.new_project_requested.connect(self._new_project)
         self.project_view = ProjectView(self.state)
         self.modify_view = ModifyView(self.state)
         self.compile_view = CompileView(self.state)
@@ -276,6 +277,7 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(page)
 
         self._rail_targets = {
+            "home": (self._pages[id(self.dashboard)], self.dashboard, None),
             "extract": (self._pages[id(self.project_view)], self.project_view, 0),
             "partitions": (self._pages[id(self.dashboard)], self.dashboard, None),
             "boot": (self._pages[id(self.compile_view)], self.compile_view, 1),
