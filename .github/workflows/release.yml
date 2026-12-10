@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release (ex: v26.4)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -36,7 +41,10 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Ikario Kitchen ${{ github.ref_name || 'manual' }}
+          # Manual runs have no tag ref, so require one via workflow_dispatch.
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Ikario Kitchen ${{ inputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           draft: false
           prerelease: false
