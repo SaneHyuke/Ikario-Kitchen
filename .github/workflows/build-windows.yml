@@ -40,7 +40,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path dist/UkaKitchen/* -DestinationPath dist/Uka-Kitchen-windows-x64-portable.zip -Force
+          Compress-Archive -Path dist/Uka-Kitchen/* -DestinationPath dist/Uka-Kitchen-windows-x64-portable.zip -Force
           Get-ChildItem dist
 
       - name: Upload artifact
@@ -48,4 +48,4 @@ jobs:
         with:
           name: Uka-Kitchen-windows-x64
           if-no-files-found: warn
-          path: dist/*
+          path: dist/*.zip

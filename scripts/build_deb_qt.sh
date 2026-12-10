@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Empacota a saída do PyInstaller (dist/IkarioKitchen) em um .deb.
+# Empacota a saída do PyInstaller (dist/Uka-Kitchen) em um .deb.
 set -euo pipefail
 
 VERSION="${1:-26}"
 ARCH="amd64"
 PKG_NAME="ikario-kitchen"
 DIST_DIR="dist"
-APP_NAME="IkarioKitchen"
+APP_NAME="Uka-Kitchen"
 APP_DIR="${DIST_DIR}/${APP_NAME}"
 STAGE="build/deb-qt/${PKG_NAME}_${VERSION}_${ARCH}"
 
@@ -35,20 +35,20 @@ Priority: optional
 Architecture: ${ARCH}
 Maintainer: SaneHyuke <sanehyuke@users.noreply.github.com>
 Depends: libgtk-3-0, libgl1, libegl1, libxkbcommon-x11-0, libdbus-1-3, libfontconfig1, libglib2.0-0
-Description: Ikario Kitchen - Android ROM kitchen (PySide6 desktop)
+Description: UKA Kitchen - Android ROM kitchen (PySide6 desktop)
  A modern ROM kitchen for extracting, modifying and building Android firmware.
 EOF
 
 cat > "$STAGE/usr/share/applications/ikario-kitchen.desktop" <<EOF
 [Desktop Entry]
-Name=Ikario Kitchen
+Name=UKA Kitchen
 Comment=Android ROM kitchen
 Exec=/usr/bin/ikario-kitchen
 Icon=ikario-kitchen
 Terminal=false
 Type=Application
 Categories=Utility;Development;
-StartupWMClass=IkarioKitchen
+StartupWMClass=Uka-Kitchen
 EOF
 
 cat > "$STAGE/usr/bin/ikario-kitchen" <<EOF

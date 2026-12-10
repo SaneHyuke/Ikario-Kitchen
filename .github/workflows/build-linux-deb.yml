@@ -51,11 +51,11 @@ jobs:
       - name: Package portable TAR.GZ (no .deb)
         run: |
           mkdir -p dist/portable
-          cp -r dist/IkarioKitchen dist/portable/
+          cp -r dist/Uka-Kitchen dist/portable/
           cp scripts/install_linux.sh dist/portable/
           mkdir -p dist/portable/assets/icons
           cp assets/icons/ikario-kitchen.png dist/portable/assets/icons/
-          tar -C dist/portable -czf dist/Ikario-Kitchen-linux-x64-portable.tar.gz .
+          tar -C dist/portable -czf dist/Uka-Kitchen-linux-x64-portable.tar.gz .
           ls -lh dist/
 
       - name: Build single-file executable
@@ -65,15 +65,15 @@ jobs:
             --add-data "assets:assets" \
             --add-data "binaries:binaries" \
             main.py
-          chmod +x dist/Ikario-Kitchen-linux-x64
+          chmod +x dist/Uka-Kitchen-linux-x64
           ls -lh dist/
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ikario-Kitchen-linux
+          name: Uka-Kitchen-linux
           if-no-files-found: warn
           path: |
             dist/*.deb
             dist/*.tar.gz
-            dist/Ikario-Kitchen-linux-x64
+            dist/Uka-Kitchen-linux-x64
