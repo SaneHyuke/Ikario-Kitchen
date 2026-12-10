@@ -4,7 +4,7 @@ import os
 import platform
 from pathlib import Path
 
-APP_NAME = "Ikario Kitchen"
+APP_NAME = "UKA Kitchen"
 APP_ID = "com.ikario.kitchen"
 from datetime import date
 

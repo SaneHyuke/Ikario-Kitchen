@@ -14,7 +14,7 @@ from .utils import ensure_dir, run_cmd
 log = get_logger()
 
 UPDATER_SCRIPT_TEMPLATE = """ui_print("=================================");
-ui_print(" Ikario Kitchen - Flashable ROM  ");
+ui_print(" UKA Kitchen - Flashable ROM  ");
 ui_print("=================================");
 ui_print("Mounting partitions...");
 # Device-specific mount/update logic should be customized.
@@ -76,7 +76,7 @@ class Builder:
         # Shell update-binary compatible with TWRP/OrangeFox recovery environments.
         (staging / "META-INF" / "com" / "google" / "android" / "update-binary").write_text(
             """#!/sbin/sh
-# Ikario Kitchen flashable ZIP (shell update-binary)
+# UKA Kitchen flashable ZIP (shell update-binary)
 # Compatible with TWRP/OrangeFox (shell-based updater).
 
 OUTFD="$2"
@@ -139,7 +139,7 @@ flash_image() {
 }
 
 ui_print "================================="
-ui_print " Ikario Kitchen - Flashable ROM  "
+ui_print " UKA Kitchen - Flashable ROM  "
 ui_print "================================="
 
 SLOT=$(getprop ro.boot.slot_suffix)

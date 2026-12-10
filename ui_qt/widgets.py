@@ -213,12 +213,12 @@ class SectionHeader(QWidget):
 class Card(QFrame):
     """Tonal card container with a vertical body layout."""
 
-    def __init__(self, parent: Optional[QWidget] = None, padding: int = 16, role: str = "Card"):
+    def __init__(self, parent: Optional[QWidget] = None, padding: int = 12, role: str = "Card"):
         super().__init__(parent)
         self.setObjectName(role)
         self.body = QVBoxLayout(self)
         self.body.setContentsMargins(padding, padding, padding, padding)
-        self.body.setSpacing(10)
+        self.body.setSpacing(8)
 
     def add(self, widget: QWidget, stretch: int = 0) -> QWidget:
         self.body.addWidget(widget, stretch)
@@ -340,11 +340,11 @@ class InspectorPanel(QFrame):
         super().__init__(parent)
         self.state = state
         self.setObjectName("InspectorPanel")
-        self.setMinimumWidth(260)
-        self.setMaximumWidth(320)
+        self.setMinimumWidth(230)
+        self.setMaximumWidth(290)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(10)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(8)
 
         layout.addWidget(SectionHeader(state.t("project_inspector.title"), glyph="◈"))
         self.name_row = KeyValueRow(state.t("project_inspector.name"))

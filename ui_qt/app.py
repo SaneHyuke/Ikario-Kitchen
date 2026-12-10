@@ -140,7 +140,7 @@ class IkarioMainWindow(QMainWindow):
     def _log_startup(self) -> None:
         """Registra no console as informações úteis de inicialização."""
         log = self.state.logger
-        log.info(f"Ikario Kitchen v{VERSION} iniciado")
+        log.info(f"{APP_NAME} v{VERSION} iniciado")
         log.info(f"Plataforma: {sys.platform} | Python {sys.version.split()[0]}")
         log.info(f"Projetos encontrados: {len(self.state.projects)}")
         try:
@@ -191,22 +191,22 @@ class IkarioMainWindow(QMainWindow):
         header = QFrame()
         header.setObjectName("HeaderBar")
         layout = QHBoxLayout(header)
-        layout.setContentsMargins(14, 8, 14, 8)
+        layout.setContentsMargins(10, 6, 10, 6)
         layout.setSpacing(10)
 
         icon_path = ASSETS_DIR / "icons" / "ikario-kitchen-32.png"
         if icon_path.exists():
             logo = QLabel()
             pixmap = QPixmap(str(icon_path))
-            logo.setPixmap(pixmap.scaled(32, 32, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            logo.setPixmap(pixmap.scaled(24, 24, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
             layout.addWidget(logo)
         else:
-            layout.addWidget(TonalIcon("✦", theme.TERTIARY, 36))
+            layout.addWidget(TonalIcon("✦", theme.TERTIARY, 28))
 
         title_column = QVBoxLayout()
         title_column.setSpacing(0)
         title = QLabel(APP_NAME)
-        title.setStyleSheet("font-size: 17px; font-weight: 700;")
+        title.setStyleSheet("font-size: 15px; font-weight: 700;")
         title_column.addWidget(title)
         subtitle = muted(f"v{VERSION}")
         subtitle.setToolTip(f"{t('header.subtitle')} · v{VERSION}")
@@ -410,7 +410,7 @@ class IkarioMainWindow(QMainWindow):
     # =================================================================
     def _apply_responsive(self) -> None:
         width = self.width()
-        self.sidebar.set_compact(width < 900)
+        self.sidebar.set_compact(width < 1400)
         self.inspector.setVisible(self._inspector_pref and width >= 1100)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override

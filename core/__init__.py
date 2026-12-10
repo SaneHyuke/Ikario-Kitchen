@@ -1,1 +1,1 @@
-"""Ikario Kitchen core engine."""
+"""UKA Kitchen core engine."""

@@ -164,7 +164,7 @@ class LogConsole(QFrame):
             lines = list(self.state.logs)
             if not lines:
                 lines = [text for _level, text in self.entries]
-            header = f"Ikario Kitchen - Log exportado em {datetime.now():%Y-%m-%d %H:%M:%S}"
+            header = f"UKA Kitchen - Log exportado em {datetime.now():%Y-%m-%d %H:%M:%S}"
             body = "\n".join(lines) if lines else "(nenhuma linha registrada)"
             Path(path).write_text(header + "\n" + body + "\n", encoding="utf-8")
             self.state.toast(self.state.t("log.exported"))

@@ -1,10 +1,10 @@
-# Ikario Kitchen
+# UKA Kitchen
 
 [![Build Windows](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-windows.yml/badge.svg)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-windows.yml)
 [![Build Linux (.deb)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-linux-deb.yml/badge.svg)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/build-linux-deb.yml)
 [![Release](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/release.yml/badge.svg)](https://github.com/SaneHyuke/Ikario-Kitchen/actions/workflows/release.yml)
 
-**Ikario Kitchen** é uma ROM Kitchen moderna para desktop, inspirada nos fluxos do CRB Kitchen 4.x e do MIO Kitchen, com foco em uma interface limpa (Material 3 Expressive), modularidade e automação de build.
+**UKA Kitchen** é uma ROM Kitchen moderna para desktop, inspirada nos fluxos do CRB Kitchen 4.x e do MIO Kitchen, com foco em uma interface limpa (Material 3 Expressive), modularidade e automação de build.
 
 > Stack principal: **Python 3.11+ + PySide6 (Qt)** no desktop (Windows/Linux). O motor é Python puro e os binários externos ficam separados por plataforma.
 

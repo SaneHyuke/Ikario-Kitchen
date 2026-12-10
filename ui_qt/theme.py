@@ -60,10 +60,10 @@ ACCENT = PRIMARY
 CONSOLE_BG = SURFACE_CONTAINER_LOWEST
 
 # Shapes and typography.
-RADIUS_CARD = 24
-RADIUS_BUTTON = 18
-RADIUS_INPUT = 12
-RADIUS_CHIP = 16
+RADIUS_CARD = 16
+RADIUS_BUTTON = 14
+RADIUS_INPUT = 10
+RADIUS_CHIP = 12
 
 FONT_FAMILIES = [
     "Google Sans",
@@ -159,10 +159,10 @@ QFrame#ConsoleSurface {
 }
 QLabel { background: transparent; }
 QLabel#Muted { color: $on_surface_variant; }
-QLabel#PageTitle { font-size: 24px; font-weight: 700; color: $on_surface; }
+QLabel#PageTitle { font-size: 20px; font-weight: 700; color: $on_surface; }
 QLabel#PageSubtitle { font-size: 12px; color: $on_surface_variant; }
-QLabel#SectionTitle { font-size: 15px; font-weight: 600; color: $on_surface; }
-QLabel#MetricValue { font-size: 24px; font-weight: 700; color: $on_surface; }
+QLabel#SectionTitle { font-size: 14px; font-weight: 600; color: $on_surface; }
+QLabel#MetricValue { font-size: 20px; font-weight: 700; color: $on_surface; }
 QLabel#MetricTitle { font-size: 11px; font-weight: 600; color: $on_surface_variant; }
 QLabel#Badge { border-radius: 16px; padding: 3px 10px; font-size: 11px; font-weight: 700; }
 QLabel#LogBadge {
@@ -181,8 +181,8 @@ QPushButton, QToolButton {
     background-color: $surface_container_high;
     color: $on_surface;
     border: 1px solid $outline_variant;
-    border-radius: 18px;
-    padding: 8px 18px;
+    border-radius: 14px;
+    padding: 6px 14px;
     font-size: 13px;
     font-weight: 500;
 }
@@ -245,10 +245,10 @@ QPushButton#NavItem {
     background-color: transparent;
     color: $on_surface_variant;
     border: 1px solid transparent;
-    border-radius: 16px;
-    padding: 11px 14px;
+    border-radius: 12px;
+    padding: 8px 10px;
     text-align: left;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
 }
 QPushButton#NavItem:hover { background-color: $surface_container_high; color: $on_surface; }
@@ -264,9 +264,9 @@ QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit {
     background-color: $surface_container_highest;
     color: $on_surface;
     border: 1px solid $outline_variant;
-    border-radius: 12px;
-    padding: 7px 12px;
-    min-height: 20px;
+    border-radius: 10px;
+    padding: 6px 10px;
+    min-height: 18px;
     selection-background-color: $primary;
     selection-color: $on_primary;
 }
@@ -308,17 +308,17 @@ QTextEdit#LogView {
 /* ---------------- Tabs ---------------- */
 QTabWidget::pane {
     border: 1px solid $outline_variant;
-    border-radius: 20px;
+    border-radius: 16px;
     background-color: $surface_container_low;
     top: -1px;
 }
-QTabWidget::tab-bar { left: 10px; }
+QTabWidget::tab-bar { left: 8px; }
 QTabBar::tab {
     background: transparent;
     color: $on_surface_variant;
-    padding: 8px 16px;
-    margin: 4px 3px;
-    border-radius: 14px;
+    padding: 6px 12px;
+    margin: 2px 2px;
+    border-radius: 12px;
     font-weight: 500;
 }
 QTabBar::tab:hover { background-color: $surface_container_high; color: $on_surface; }
