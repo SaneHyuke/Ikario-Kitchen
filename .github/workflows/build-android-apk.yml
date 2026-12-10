@@ -54,6 +54,13 @@ jobs:
             "build-tools;35.0.0" \
             "ndk;${ANDROID_NDK_VERSION}"
           echo "ANDROID_NDK_PATH=$SDK/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          # buildozer 1.5.0 still looks for the pre-cmdline-tools layout.
+          mkdir -p "$SDK/tools/bin"
+          for tool in sdkmanager avdmanager; do
+            if [ -x "$(dirname "$SDKMANAGER")/$tool" ]; then
+              ln -sf "$(dirname "$SDKMANAGER")/$tool" "$SDK/tools/bin/$tool"
+            fi
+          done
 
       - name: Install host dependencies
         run: |
