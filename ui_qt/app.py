@@ -39,7 +39,7 @@ def main() -> None:
     app = create_app(sys.argv)
     window = getattr(app, "main_window", None)
     if window is not None:
-        splash_path = ASSETS_DIR / "ikario-kitchen-splash-preview.png"
+        splash_path = ASSETS_DIR / "uka-kitchen-splash-preview.png"
         splash = None
         if splash_path.exists():
             splash = QSplashScreen(QPixmap(str(splash_path)))
