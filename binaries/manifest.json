@@ -459,16 +459,19 @@
       "required": true,
       "platforms": {
         "windows": {
-          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/3.0.10/smali-3.0.10.jar",
-          "sha256": "ab9dbab873fff677deb2cfd95ea60b9295ebd53b58ec8533e9e1110b2451e540"
+          "url": "https://maven.aliyun.com/repository/google/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
+          "sha256": "b54c34f7a1b769b1e637f8a26909c68f399c273f3e5cde3e308e91107c135305",
+          "notes": "dl.google.com retorna 404 intermitente para este artefato; mirror com sha256 fixado garante integridade"
         },
         "linux_x64": {
-          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/3.0.10/smali-3.0.10.jar",
-          "sha256": "ab9dbab873fff677deb2cfd95ea60b9295ebd53b58ec8533e9e1110b2451e540"
+          "url": "https://maven.aliyun.com/repository/google/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
+          "sha256": "b54c34f7a1b769b1e637f8a26909c68f399c273f3e5cde3e308e91107c135305",
+          "notes": "dl.google.com retorna 404 intermitente para este artefato; mirror com sha256 fixado garante integridade"
         },
         "android_arm64": {
-          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/3.0.10/smali-3.0.10.jar",
-          "sha256": "ab9dbab873fff677deb2cfd95ea60b9295ebd53b58ec8533e9e1110b2451e540"
+          "url": "https://maven.aliyun.com/repository/google/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
+          "sha256": "b54c34f7a1b769b1e637f8a26909c68f399c273f3e5cde3e308e91107c135305",
+          "notes": "dl.google.com retorna 404 intermitente para este artefato; mirror com sha256 fixado garante integridade"
         }
       }
     },

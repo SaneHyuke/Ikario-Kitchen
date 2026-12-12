@@ -171,6 +171,42 @@ class BinaryManagerTests(unittest.TestCase):
         finally:
             server.shutdown()
 
+    def test_download_retries_on_transient_404(self):
+        try:
+            import requests  # noqa: F401
+        except ImportError:
+            self.skipTest("requests não instalado")
+        from unittest import mock
+
+        payload = b"tool-after-retry"
+        serve_dir = tempfile.mkdtemp()
+        Path(serve_dir, "toolbin").write_bytes(payload)
+        hits = {"n": 0}
+
+        class Flaky(SimpleHTTPRequestHandler):
+            def log_message(self, *a):  # noqa: D102
+                pass
+
+            def do_GET(self):  # noqa: N802
+                hits["n"] += 1
+                if hits["n"] == 1:
+                    self.send_error(404)
+                    return
+                super().do_GET()
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Flaky, directory=serve_dir))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                mgr = _manager(tmp)
+                url = f"http://127.0.0.1:{server.server_address[1]}/toolbin"
+                with mock.patch("time.sleep", return_value=None):
+                    dest = mgr.download_tool("faktool", {"url": url})
+                self.assertEqual(dest.read_bytes(), payload)
+                self.assertGreaterEqual(hits["n"], 2)
+        finally:
+            server.shutdown()
+
     def test_resolve_fallback_system_dirs(self):
         import os
         from unittest import mock
@@ -184,7 +220,9 @@ class BinaryManagerTests(unittest.TestCase):
             fake.chmod(0o755)
             empty_path = str(Path(tmp) / "emptybin")
             Path(empty_path).mkdir()
+            # Isola do ROOT_DIR/binaries real (pode estar populado na máquina de teste).
             with mock.patch.dict(os.environ, {"PATH": empty_path}), \
+                    mock.patch("core.binary_manager.ROOT_DIR", Path(tmp) / "emptyroot"), \
                     mock.patch.object(BinaryManager, "_system_dirs", return_value=[fake_dir]):
                 status = mgr.resolve("simg2img")
             self.assertTrue(status.exists)
@@ -204,7 +242,8 @@ class BinaryManagerTests(unittest.TestCase):
             fake = sysbin / "simg2img"
             fake.write_text("#!/bin/sh\n", encoding="utf-8")
             fake.chmod(0o755)
-            with mock.patch.dict(os.environ, {"PATH": str(sysbin)}):
+            with mock.patch.dict(os.environ, {"PATH": str(sysbin)}), \
+                    mock.patch("core.binary_manager.ROOT_DIR", Path(tmp) / "emptyroot"):
                 links = mgr.link_system_tools()
                 status = mgr.resolve("simg2img")
             self.assertTrue(any(p.name == "simg2img" for p in links))

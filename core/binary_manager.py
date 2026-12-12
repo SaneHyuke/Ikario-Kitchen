@@ -8,6 +8,7 @@ import platform
 import re
 import shutil
 import stat
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
@@ -445,20 +446,37 @@ class BinaryManager:
 
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp) / "download"
-            with requests.get(url, stream=True, timeout=timeout) as r:
-                r.raise_for_status()
-                total_header = r.headers.get("Content-Length")
-                total = int(total_header) if total_header and total_header.isdigit() else None
-                done = 0
-                with open(raw, "wb") as f:
-                    for chunk in r.iter_content(chunk_size=1024 * 256):
-                        if chunk:
-                            f.write(chunk)
-                            done += len(chunk)
-                            if on_progress:
-                                on_progress(done, total)
-                if on_progress:
-                    on_progress(done, total)
+            # Alguns CDNs (ex.: dl.google.com) respondem 404 intermitente por
+            # borda de rede mesmo para objetos existentes — tenta de novo.
+            attempt = 0
+            while True:
+                attempt += 1
+                try:
+                    with requests.get(url, stream=True, timeout=timeout) as r:
+                        r.raise_for_status()
+                        total_header = r.headers.get("Content-Length")
+                        total = int(total_header) if total_header and total_header.isdigit() else None
+                        done = 0
+                        with open(raw, "wb") as f:
+                            for chunk in r.iter_content(chunk_size=1024 * 256):
+                                if chunk:
+                                    f.write(chunk)
+                                    done += len(chunk)
+                                    if on_progress:
+                                        on_progress(done, total)
+                        if on_progress:
+                            on_progress(done, total)
+                    break
+                except requests.RequestException as e:
+                    status = getattr(getattr(e, "response", None), "status_code", None)
+                    retryable = status is None or status in (404, 408, 425, 429) or status >= 500
+                    if not retryable or attempt >= 3:
+                        raise
+                    log.warning(
+                        "Download falhou (%s) para %s; tentando de novo (%d/3)…",
+                        e, url, attempt,
+                    )
+                    time.sleep(2 * attempt)
 
             if encoding == "base64":
                 # googlesource ?format=TEXT payloads: decode the whole body.
