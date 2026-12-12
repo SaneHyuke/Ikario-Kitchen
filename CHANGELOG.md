@@ -5,7 +5,17 @@ Todas as mudanças notáveis do UKA Kitchen. Formato inspirado em
 
 ## [Não lançado]
 
+## [26.1] — 2026-12-12
+
 ### Adicionado
+- **Zoom da interface (80%–200%) e fonte configurável** (`ui_qt/ui_scale.py`):
+  escala em tempo real das métricas do QSS ativo (Material e Cyber), fonte
+  global do app por família/tamanho base (8–20pt), atalhos `Ctrl++`/`Ctrl+=`,
+  `Ctrl+-` e `Ctrl+0`, slider + seletor de fonte em Configurações →
+  Aparência e Acessibilidade, indicador rápido `🔍 %` na barra superior e
+  persistência via `QSettings`. Gauges da matriz/AVB e alturas de linha das
+  tabelas acompanham a escala; HiDPI habilitado via
+  `QT_ENABLE_HIGHDPI_SCALING=1`.
 - **Tema Cyberpunk Neon HUD** (`ui_qt/theme_cyber_hud.qss`, ciano `#00F0FF` +
   violeta `#A855F7` + esmeralda `#10B981`) como pele alternativa ao Material 3
   Mint, alternável ao vivo em Configurações (persistido via `QSettings`) e

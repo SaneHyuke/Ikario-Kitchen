@@ -6,11 +6,9 @@ from pathlib import Path
 
 APP_NAME = "UKA Kitchen"
 APP_ID = "com.uka.kitchen"
-from datetime import date
 
-# Year-based version: v26 in 2026, v27 in 2027, ...
-YEAR = date.today().year
-VERSION = str(YEAR % 100)
+# Versão do aplicativo (espelhada no pyproject.toml e na tag de release).
+VERSION = "26.1"
 
 # Root is the repository/app directory (where main.py lives)
 ROOT_DIR = Path(__file__).resolve().parent.parent

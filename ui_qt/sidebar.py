@@ -4,9 +4,14 @@ from __future__ import annotations
 from typing import Dict, List, Tuple
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from . import theme
+
+BASE_BUTTON_W = 168
+BASE_BUTTON_H = 38
+BASE_ICON_W = 22
+BASE_RAIL_W = 188
 
 
 class RailButton(QPushButton):
@@ -17,7 +22,7 @@ class RailButton(QPushButton):
         self.setObjectName("RailItem")
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedSize(168, 38)
+        self.setFixedSize(BASE_BUTTON_W, BASE_BUTTON_H)
 
         column = QHBoxLayout(self)
         column.setContentsMargins(10, 0, 8, 0)
@@ -25,7 +30,7 @@ class RailButton(QPushButton):
         self.icon_label = QLabel(glyph)
         self.icon_label.setObjectName("RailIcon")
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.icon_label.setFixedWidth(22)
+        self.icon_label.setFixedWidth(BASE_ICON_W)
         self.text_label = QLabel(label)
         self.text_label.setObjectName("RailLabel")
         self.text_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
@@ -46,6 +51,14 @@ class RailButton(QPushButton):
     def set_label(self, label: str) -> None:
         self.text_label.setText(label)
         self.setToolTip(label)
+
+    def apply_scale(self, factor: float) -> None:
+        """Reescala tamanho fixo do item conforme o zoom da interface."""
+        self.setFixedSize(
+            max(90, round(BASE_BUTTON_W * factor)),
+            max(28, round(BASE_BUTTON_H * factor)),
+        )
+        self.icon_label.setFixedWidth(max(14, round(BASE_ICON_W * factor)))
 
 
 class NavigationRail(QFrame):
@@ -73,7 +86,7 @@ class NavigationRail(QFrame):
         super().__init__(parent)
         self.state = state
         self.setObjectName("NavRail")
-        self.setFixedWidth(188)
+        self.setFixedWidth(BASE_RAIL_W)
         self._buttons: Dict[str, RailButton] = {}
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
@@ -90,6 +103,17 @@ class NavigationRail(QFrame):
         settings = self._make_button("settings", "⚙", "nav.settings", "Settings")
         layout.addWidget(settings, 0, Qt.AlignmentFlag.AlignHCenter)
         self.select("extract")
+
+        scale_mgr = getattr(QApplication.instance(), "ui_scale", None)
+        if scale_mgr is not None:
+            scale_mgr.scale_changed.connect(lambda zoom, *_a: self.apply_scale(zoom / 100.0))
+            self.apply_scale(scale_mgr.zoom_percent / 100.0)
+
+    def apply_scale(self, factor: float) -> None:
+        """Reescala largura do rail e de todos os itens com o zoom."""
+        self.setFixedWidth(max(120, round(BASE_RAIL_W * factor)))
+        for button in self._buttons.values():
+            button.apply_scale(factor)
 
     def _make_button(self, key: str, glyph: str, label_key: str, fallback: str) -> RailButton:
         label = self.COMPACT_LABELS.get(key)

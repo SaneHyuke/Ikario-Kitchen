@@ -2,7 +2,7 @@
 # Empacota a saída do PyInstaller (dist/UKA-Kitchen) em um .deb.
 set -euo pipefail
 
-VERSION="${1:-26}"
+VERSION="${1:-26.1}"
 ARCH="amd64"
 PKG_NAME="uka-kitchen"
 DIST_DIR="dist"

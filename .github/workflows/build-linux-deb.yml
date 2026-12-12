@@ -45,7 +45,7 @@ jobs:
         run: |
           chmod +x scripts/build_deb_qt.sh
           VERSION="${GITHUB_REF_NAME#v}"
-          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ] || [ "$VERSION" = "main" ]; then VERSION="26"; fi
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ] || [ "$VERSION" = "main" ]; then VERSION="26.1"; fi
           ./scripts/build_deb_qt.sh "$VERSION"
           ls -la dist/
 

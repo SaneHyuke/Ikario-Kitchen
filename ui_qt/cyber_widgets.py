@@ -11,7 +11,7 @@ import re
 from typing import List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 # Cores neon por particao dinamica (sem sufixo de slot _a/_b).
@@ -63,47 +63,79 @@ class CircularHudGauge(QWidget):
         self.percent = max(0, min(100, int(percent)))
         self.accent = QColor(accent_hex)
         self.setMinimumHeight(82)
-        self.setMaximumHeight(96)
+        self.setMaximumHeight(160)
+        self._refresh_min_width()
+
+    def _refresh_min_width(self) -> None:
+        """Garante largura suficiente para título/subtítulo na fonte atual."""
+        base_pt = self.font().pointSize() or 10
+        scale = base_pt / 10.0
+        ring = max(40, round(62 * scale))
+        title_font = QFont("JetBrains Mono", max(7, base_pt))
+        title_font.setWeight(QFont.Weight.Bold)
+        sub_font = QFont("JetBrains Mono", max(6, base_pt - 1))
+        need = ring + 20 + max(
+            QFontMetrics(title_font).horizontalAdvance(self.title),
+            QFontMetrics(sub_font).horizontalAdvance(self.subtitle),
+        ) + 16
+        self.setMinimumWidth(int(need))
+        self.setMinimumHeight(max(82, round(82 * scale)))
 
     def set_value(self, percent: int, center_text: str, subtitle: Optional[str] = None) -> None:
         self.percent = max(0, min(100, int(percent)))
         self.center_text = center_text
         if subtitle is not None:
             self.subtitle = subtitle
+        self._refresh_min_width()
         self.update()
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt override
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
 
-        ring_size = 62
+        # Escala com o zoom/fonte do app (self.font() herda a fonte global).
+        base_pt = self.font().pointSize() or 10
+        scale = base_pt / 10.0
+        ring_size = max(40, round(62 * scale))
         ring_rect = QRectF(8, (self.height() - ring_size) / 2, ring_size, ring_size)
 
-        bg_pen = QPen(QColor("#162C40"), 6)
+        pen_width = max(3, round(6 * scale))
+        bg_pen = QPen(QColor("#162C40"), pen_width)
         bg_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(bg_pen)
         painter.drawArc(ring_rect, 0, 360 * 16)
 
-        fg_pen = QPen(self.accent, 6)
+        fg_pen = QPen(self.accent, pen_width)
         fg_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(fg_pen)
         span = int(-360 * (self.percent / 100.0) * 16)
         painter.drawArc(ring_rect, 90 * 16, span)
 
         painter.setPen(QColor("#E6F4FF"))
-        font = QFont("JetBrains Mono", 10)
+        font = QFont("JetBrains Mono", max(7, base_pt))
         font.setWeight(QFont.Weight.Bold)
         painter.setFont(font)
         painter.drawText(ring_rect, Qt.AlignmentFlag.AlignCenter, self.center_text)
 
-        text_x = 82
+        text_x = ring_size + 20
+        cy = self.height() / 2
+        avail = max(10, self.width() - text_x - 8)
         painter.setPen(self.accent)
-        painter.setFont(QFont("JetBrains Mono", 10, QFont.Weight.Bold))
-        painter.drawText(text_x, 30, self.title)
+        title_font = QFont("JetBrains Mono", max(7, base_pt))
+        title_font.setWeight(QFont.Weight.Bold)
+        painter.setFont(title_font)
+        title_text = QFontMetrics(title_font).elidedText(
+            self.title, Qt.TextElideMode.ElideRight, avail
+        )
+        painter.drawText(text_x, cy - round(6 * scale), title_text)
 
         painter.setPen(QColor("#7A94B0"))
-        painter.setFont(QFont("JetBrains Mono", 9))
-        painter.drawText(text_x, 48, self.subtitle)
+        sub_font = QFont("JetBrains Mono", max(6, base_pt - 1))
+        painter.setFont(sub_font)
+        sub_text = QFontMetrics(sub_font).elidedText(
+            self.subtitle, Qt.TextElideMode.ElideRight, avail
+        )
+        painter.drawText(text_x, cy + round(18 * scale), sub_text)
 
 
 class _MatrixBarCanvas(QWidget):
@@ -121,9 +153,10 @@ class _MatrixBarCanvas(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         total = sum(size for _label, size, _color in self.blocks)
+        base_pt = self.font().pointSize() or 10
         if total <= 0:
             painter.setPen(QColor("#6B88A6"))
-            painter.setFont(QFont("JetBrains Mono", 10))
+            painter.setFont(QFont("JetBrains Mono", max(7, base_pt)))
             painter.drawText(
                 self.rect(), Qt.AlignmentFlag.AlignCenter,
                 "SEM DADOS // INSPECIONE UM SUPER.IMG",
@@ -143,9 +176,9 @@ class _MatrixBarCanvas(QWidget):
             painter.setBrush(fill)
             painter.setPen(QPen(QColor(color_hex), 1.3))
             painter.drawRoundedRect(rect, 4, 4)
-            if w > 72:
+            if w > 72 * (base_pt / 10.0):
                 painter.setPen(QColor("#E6F4FF"))
-                font = QFont("JetBrains Mono", 8)
+                font = QFont("JetBrains Mono", max(6, base_pt - 2))
                 font.setWeight(QFont.Weight.Bold)
                 painter.setFont(font)
                 painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, label)

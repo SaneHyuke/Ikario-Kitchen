@@ -6,7 +6,7 @@ import sys
 from typing import Dict, Optional, Tuple
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QAction, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -16,11 +16,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QProgressBar,
     QPushButton,
     QStackedWidget,
     QStatusBar,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -118,6 +120,11 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._build_status_bar()
         self._connect_state()
+        # Zoom/fonte: atalhos globais + indicador da barra superior.
+        self.ui_scale = getattr(QApplication.instance(), "ui_scale", None)
+        if self.ui_scale is not None:
+            self.ui_scale.bind_shortcuts(self)
+            self.ui_scale.scale_changed.connect(self._on_zoom_changed)
         self.state.refresh_projects()
         self._log_startup()
         self.show_rail(self._current_rail)
@@ -231,6 +238,26 @@ class MainWindow(QMainWindow):
         self.health_badge.setObjectName("PillBadge")
         layout.addWidget(self.health_badge)
         self._refresh_health()
+
+        # Indicador rápido de zoom (menu de presets + atalhos Ctrl +/-/0).
+        self.zoom_button = QToolButton()
+        self.zoom_button.setObjectName("IconButton")
+        self.zoom_button.setToolTip(t("ui.zoom"))
+        self.zoom_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.zoom_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        zoom_menu = QMenu(self.zoom_button)
+        for preset in (80, 90, 100, 110, 125, 150, 175, 200):
+            action = QAction(f"{preset}%", self.zoom_button)
+            action.triggered.connect(lambda _c=False, v=preset: self._set_zoom(v))
+            zoom_menu.addAction(action)
+        zoom_menu.addSeparator()
+        reset_action = QAction(t("ui.reset"), self.zoom_button)
+        reset_action.triggered.connect(lambda _c=False: self._set_zoom(100))
+        zoom_menu.addAction(reset_action)
+        self.zoom_button.setMenu(zoom_menu)
+        _mgr = getattr(QApplication.instance(), "ui_scale", None)
+        self.zoom_button.setText(f"🔍 {_mgr.zoom_percent if _mgr else 100}%")
+        layout.addWidget(self.zoom_button)
 
         settings_button = theme.make_button("⚙", "text")
         settings_button.setObjectName("IconButton")
@@ -366,6 +393,14 @@ class MainWindow(QMainWindow):
         else:
             self.health_badge.setText(f"● {ok}/{total} Binários")
             theme.pill_style(self.health_badge, theme.WARNING)
+
+    def _set_zoom(self, percent: int) -> None:
+        if self.ui_scale is not None:
+            self.ui_scale.set_zoom(percent)
+
+    def _on_zoom_changed(self, zoom: int, _base_pt: int = 0, _family: str = "") -> None:
+        if hasattr(self, "zoom_button"):
+            self.zoom_button.setText(f"🔍 {zoom}%")
 
     def _on_status(self, text: str) -> None:
         self.status_label.setText(text)

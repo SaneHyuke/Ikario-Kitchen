@@ -9,10 +9,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QFontComboBox,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QSlider,
+    QSpinBox,
     QTableWidget,
     QVBoxLayout,
     QWidget,
@@ -69,6 +72,49 @@ class SettingsView(BaseView):
         self.theme_combo.activated.connect(self._change_theme)
         theme_card.add(self.theme_combo)
         column.addWidget(theme_card)
+
+        appearance_card = Card()
+        appearance_card.add(SectionHeader(t("settings.appearance_section"), glyph="Aa"))
+        zoom_row = QHBoxLayout()
+        zoom_row.addWidget(QLabel(t("ui.zoom")))
+        self.zoom_slider = QSlider()
+        self.zoom_slider.setOrientation(Qt.Orientation.Horizontal)
+        self.zoom_slider.setRange(80, 200)
+        self.zoom_slider.setSingleStep(5)
+        self.zoom_slider.setPageStep(10)
+        self.zoom_slider.valueChanged.connect(self._zoom_slider_changed)
+        zoom_row.addWidget(self.zoom_slider, 1)
+        self.zoom_value = QLabel("100%")
+        self.zoom_value.setFixedWidth(48)
+        zoom_row.addWidget(self.zoom_value)
+        zoom_out_btn = theme.make_button("−", "outlined")
+        zoom_out_btn.setFixedWidth(36)
+        zoom_out_btn.clicked.connect(self._zoom_out)
+        zoom_row.addWidget(zoom_out_btn)
+        zoom_in_btn = theme.make_button("+", "outlined")
+        zoom_in_btn.setFixedWidth(36)
+        zoom_in_btn.clicked.connect(self._zoom_in)
+        zoom_row.addWidget(zoom_in_btn)
+        zoom_reset = theme.make_button(t("ui.reset"), "tonal")
+        zoom_reset.clicked.connect(self._zoom_reset)
+        zoom_row.addWidget(zoom_reset)
+        appearance_card.add_layout(zoom_row)
+
+        font_row = QHBoxLayout()
+        font_row.addWidget(QLabel(t("ui.font_family")))
+        self.font_combo = QFontComboBox()
+        self.font_combo.activated.connect(lambda *_a: self._font_family_changed())
+        font_row.addWidget(self.font_combo, 1)
+        font_row.addWidget(QLabel(t("ui.font_size")))
+        self.font_size_spin = QSpinBox()
+        self.font_size_spin.setRange(8, 20)
+        self.font_size_spin.setSuffix(" pt")
+        self.font_size_spin.valueChanged.connect(self._font_size_changed)
+        font_row.addWidget(self.font_size_spin)
+        appearance_card.add_layout(font_row)
+        appearance_card.add(hint("Ctrl + / Ctrl − / Ctrl 0"))
+        column.addWidget(appearance_card)
+        self._init_scale_controls()
 
         env_card = Card()
         env_card.add(SectionHeader(t("settings.environment"), glyph="◎"))
@@ -185,6 +231,60 @@ class SettingsView(BaseView):
         if app is not None:
             theme.set_cyber_enabled(app, cyber)
         self.state.toast(self.t("theme.cyber") if cyber else self.t("theme.material"))
+
+    # ---------------- zoom/fonte ----------------
+    def _scale_manager(self):
+        return getattr(QApplication.instance(), "ui_scale", None)
+
+    def _init_scale_controls(self) -> None:
+        mgr = self._scale_manager()
+        if mgr is None:
+            self.zoom_slider.setValue(100)
+            self.font_size_spin.setValue(10)
+            return
+        self.zoom_slider.setValue(mgr.zoom_percent)
+        self.zoom_value.setText(f"{mgr.zoom_percent}%")
+        self.font_size_spin.setValue(mgr.base_font_pt)
+        if mgr.font_family:
+            self.font_combo.setCurrentFont(mgr.font_family)
+        mgr.scale_changed.connect(self._on_scale_changed)
+
+    def _on_scale_changed(self, zoom: int, base_pt: int, _family: str) -> None:
+        if self.zoom_slider.value() != zoom:
+            self.zoom_slider.setValue(zoom)
+        self.zoom_value.setText(f"{zoom}%")
+        if self.font_size_spin.value() != base_pt:
+            self.font_size_spin.setValue(base_pt)
+
+    def _zoom_slider_changed(self, value: int) -> None:
+        mgr = self._scale_manager()
+        if mgr is not None:
+            mgr.set_zoom(value)
+
+    def _zoom_in(self) -> None:
+        mgr = self._scale_manager()
+        if mgr is not None:
+            mgr.zoom_in()
+
+    def _zoom_out(self) -> None:
+        mgr = self._scale_manager()
+        if mgr is not None:
+            mgr.zoom_out()
+
+    def _zoom_reset(self) -> None:
+        mgr = self._scale_manager()
+        if mgr is not None:
+            mgr.reset_zoom()
+
+    def _font_family_changed(self) -> None:
+        mgr = self._scale_manager()
+        if mgr is not None:
+            mgr.set_font(family=self.font_combo.currentFont().family())
+
+    def _font_size_changed(self, value: int) -> None:
+        mgr = self._scale_manager()
+        if mgr is not None and mgr.base_font_pt != value:
+            mgr.set_font(base_pt=value)
 
     def _change_locale(self, locale: str) -> None:
         if locale and locale != self.state.i18n.locale:

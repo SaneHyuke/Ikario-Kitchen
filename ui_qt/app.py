@@ -5,6 +5,7 @@ The shell lives in :mod:`ui_qt.main_window`; this module only creates the
 """
 from __future__ import annotations
 
+import os
 import sys
 from typing import Optional
 
@@ -22,6 +23,7 @@ __all__ = ["MainWindow", "create_app", "main"]
 
 def create_app(argv: Optional[list[str]] = None) -> QApplication:
     """Create (or reuse) the QApplication, apply the theme and build the window."""
+    os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
     ensure_app_dirs()
     app = QApplication.instance()
     if app is None:
@@ -29,6 +31,11 @@ def create_app(argv: Optional[list[str]] = None) -> QApplication:
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
     app.setOrganizationName("UKA")
+    from .ui_scale import UiScaleManager
+
+    scale_manager = UiScaleManager(app, parent=app)
+    theme.register_scale_manager(scale_manager)
+    app.ui_scale = scale_manager  # type: ignore[attr-defined]
     theme.apply_theme(app, cyber=theme.is_cyber_enabled())
     window = MainWindow()
     app.main_window = window  # type: ignore[attr-defined]

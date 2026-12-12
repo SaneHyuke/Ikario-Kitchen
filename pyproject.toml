@@ -1,6 +1,6 @@
 [project]
 name = "uka-kitchen"
-version = "26.0.0"
+version = "26.1"
 description = "UKA Kitchen - multiplatform Android ROM kitchen"
 readme = "README.md"
 license = { text = "GPL-3.0-only" }

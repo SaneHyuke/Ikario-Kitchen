@@ -514,5 +514,10 @@
   "settings.theme_section": "Tema de la interfaz",
   "theme.material": "Material 3 Mint",
   "theme.cyber": "Cyberpunk Neon HUD",
-  "super.matrix_title": "VISUALIZADOR DE PARTICIONES DINÁMICAS // MATRIZ SUPER.IMG"
+  "super.matrix_title": "VISUALIZADOR DE PARTICIONES DINÁMICAS // MATRIZ SUPER.IMG",
+  "settings.appearance_section": "Apariencia y accesibilidad",
+  "ui.zoom": "Zoom de la interfaz",
+  "ui.reset": "Restablecer (100%)",
+  "ui.font_family": "Familia tipográfica",
+  "ui.font_size": "Tamaño base de fuente"
 }

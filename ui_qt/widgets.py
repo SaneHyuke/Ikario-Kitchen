@@ -118,11 +118,20 @@ def read_only_text(height: int = 160, mono: bool = True) -> QPlainTextEdit:
 
 
 def data_table(headers: Iterable[str], stretch_last: bool = True, row_height: int = 32) -> QTableWidget:
+    # Altura da linha acompanha o zoom/fonte base atuais (10pt = 100%).
+    try:
+        from PySide6.QtWidgets import QApplication
+
+        _app = QApplication.instance()
+        _pt = _app.font().pointSize() if _app is not None else 10
+        row_height = max(24, round(row_height * (_pt / 10.0))) if _pt else row_height
+    except Exception:
+        pass
     table = QTableWidget(0, len(list(headers)))
     table.setHorizontalHeaderLabels(list(headers))
     table.verticalHeader().setVisible(False)
     table.verticalHeader().setDefaultSectionSize(row_height)
-    table.verticalHeader().setMinimumSectionSize(24)
+    table.verticalHeader().setMinimumSectionSize(min(24, row_height))
     table.setAlternatingRowColors(True)
     table.setShowGrid(False)
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

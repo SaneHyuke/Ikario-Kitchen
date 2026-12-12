@@ -276,6 +276,18 @@ def pill_style(label: QWidget, color: str = PRIMARY) -> QWidget:
 # ---------------------------------------------------------------------------
 # Application theme
 # ---------------------------------------------------------------------------
+_SCALE_MANAGER = None  # UiScaleManager registrado pelo app (ui_qt/ui_scale.py)
+
+
+def register_scale_manager(manager) -> None:
+    """Registra o gerenciador de zoom/fonte; o QSS final passa por ele."""
+    global _SCALE_MANAGER
+    _SCALE_MANAGER = manager
+
+
+def scale_manager():
+    """Retorna o UiScaleManager registrado (ou None fora do app completo)."""
+    return _SCALE_MANAGER
 def _apply_palette(app: QApplication, tokens: dict[str, str]) -> None:
     palette = QPalette()
     palette.setColor(QPalette.ColorRole.Window, QColor(tokens["surface"]))
@@ -308,7 +320,11 @@ def apply_theme(app: QApplication, cyber: bool = False) -> None:
     app.setFont(font(10))
     if cyber:
         _apply_palette(app, CYBER_TOKENS)
-        app.setStyleSheet(cyber_qss())
+        raw_qss = cyber_qss()
     else:
         _apply_palette(app, palette_tokens())
-        app.setStyleSheet(app_qss())
+        raw_qss = app_qss()
+    if _SCALE_MANAGER is not None:
+        _SCALE_MANAGER.set_base_stylesheet(raw_qss)
+    else:
+        app.setStyleSheet(raw_qss)
