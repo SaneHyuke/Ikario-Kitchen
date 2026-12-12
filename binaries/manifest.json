@@ -1,113 +1,613 @@
 {
-  "windows": {
-    "magiskboot": "",
-    "lpunpack": "",
-    "lpmake": "",
-    "lpdump": "",
-    "mkfs.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/mkfs.erofs.exe",
-    "extract.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/extract.erofs.exe",
-    "simg2img": "",
-    "img2simg": "",
-    "7z": "",
+  "version": 2,
+  "description": "Manifesto de binários externos do UKA-Kitchen. Gerenciado por core/binary_manager.py e scripts/fetch_binaries.py. 'sha256' refere-se ao arquivo instalado (já extraído); quando ausente, o download não é verificado.",
+  "tools": {
+    "7z": {
+      "category": "extraction",
+      "description": "Extrair zip/tar/7z (Windows: 7zr standalone oficial)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe",
+          "notes": "7zr: console oficial standalone do 7-Zip",
+          "sha256": "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc"
+        },
+        "linux_x64": {
+          "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz",
+          "archive": "tar.xz",
+          "member": "7zz",
+          "sha256": "f94066e93f9a807547a3bff1021b3ec79d5ea4f57dfead018e9698182ad283b5"
+        },
+        "android_arm64": {
+          "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-arm64.tar.xz",
+          "archive": "tar.xz",
+          "member": "7zz",
+          "sha256": "798bf71d3e2c33ae098c32965b9868e1b4ae8bfaeeba9bed06d9eabceffcd1a4"
+        }
+      }
+    },
     "payload-dumper-go": {
-      "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_windows_amd64.tar.gz",
-      "archive": "tar.gz",
-      "member": "payload-dumper-go.exe"
+      "category": "extraction",
+      "description": "Extrair payload.bin de OTA",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_windows_amd64.tar.gz",
+          "archive": "tar.gz",
+          "member": "payload-dumper-go.exe",
+          "sha256": "da8b387b0685cbbcd72979bcd17162edcdcde26508cf0025e86ee632cf6b1870"
+        },
+        "linux_x64": {
+          "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_amd64.tar.gz",
+          "archive": "tar.gz",
+          "member": "payload-dumper-go",
+          "sha256": "9e0a667a2e5f43fea8074bace4b3ad7aca2e109d28fee6007533110fb5af1a7b"
+        },
+        "android_arm64": {
+          "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_arm64.tar.gz",
+          "archive": "tar.gz",
+          "member": "payload-dumper-go",
+          "sha256": "40edda85d55645291ac564aed4da78ca9d28044d8df39adc392648c010d5dd3c"
+        }
+      }
     },
-    "zipalign": {
-      "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
-      "archive": "zip",
-      "member": "android-14/zipalign.exe"
+    "simg2img": {
+      "category": "dynamic",
+      "description": "Converter imagem sparse -> raw",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/windows_x86/simg2img.exe",
+          "sha256": "5d840c8352d3790712b68077ab5e224d190737dd6add80541e6a871b6b205546"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/linux_glibc_x86_64/simg2img",
+          "notes": "requer libc++.so ao lado (entrada dependency libc++.so)",
+          "sha256": "a2228d4927f57256ec47692d4e46e0fd3b2d50d7d1513ac502bf95c458dd8235"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/rendiix/make_ext4fs/master/prebuilt_binary/simg2img-arm64-v8a",
+          "sha256": "77aebeaa3e9b6b0b672209b47d712d40005895f786091ab5ad5455f3b300f164"
+        }
+      }
     },
-    "apksigner": {
-      "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
-      "archive": "zip",
-      "member": "android-14/lib/apksigner.jar"
+    "img2simg": {
+      "category": "dynamic",
+      "description": "Converter imagem raw -> sparse",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/img2simg.exe",
+          "sha256": "bdbf987d7f6d70edd03cd5daf8aaf22978f7607f230b2990979bf74b38ea956d"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/img2simg",
+          "sha256": "11d03911e46f2cce3f8f2f30f015699998b8157420e800c4ed09ee57e6c91f9a"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/img2simg",
+          "sha256": "043941d912cf0bcf80895c8e42b7dd58d08d29ec4bbc7ccd33ba7f4bd205afa1"
+        }
+      }
     },
-    "signapk": "https://github.com/MenderAOSP/tools/releases/download/v0.4.2/signapk.jar",
-    "baksmali": "https://github.com/JesusFreke/smali/releases/download/3.0.12/smali-baksmali-3.0.12.exe",
-    "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
-    "smali_dep_util.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
-    "smali_dep_dexlib2.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
-    "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
-    "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
-    "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
-    "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
-    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar"
-  },
-  "linux_x64": {
+    "lpunpack": {
+      "category": "dynamic",
+      "description": "Desempacotar super.img em partições",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/windows_x86/lpunpack.exe",
+          "sha256": "dc53c92ee00ba5774fa5cc38d98afa979ebc711d398e97de445d941b0b3dc58d"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpunpack",
+          "sha256": "0e9d0e513f5f140f863a5fa99d6f504a101830910b12aa64b52249bbb405828b"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/rendiix/termux-partition-tools/main/prebuilt-binary/arm64-v8a/bin/lpunpack",
+          "sha256": "d7d86f869c130d37cab7acf89593b2075e4ebf6a22245c0e55155c66b50fbf46"
+        }
+      }
+    },
+    "lpmake": {
+      "category": "dynamic",
+      "description": "Reempacotar partições em super.img",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/lpmake.exe",
+          "sha256": "1b9974cb305f27a44ea688c8306395a36c088d8bc26738f4db242ca16c9fe26e"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpmake",
+          "sha256": "506fe3c496a6594ccc2ba065512247d65834a93c942206f642458bf7fd4c45c4"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/rendiix/termux-partition-tools/main/prebuilt-binary/arm64-v8a/bin/lpmake",
+          "sha256": "e7a88b8b6b83c4c42cf0aec15e010f44637a79dd4843447340cd3cf35ec00c89"
+        }
+      }
+    },
+    "lpdump": {
+      "category": "dynamic",
+      "description": "Inspecionar metadados do super.img (JSON/texto)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/windows_x86/lpdumps.exe",
+          "notes": "arquivo upstream chama-se lpdumps.exe",
+          "sha256": "1dc8385534cd9a849750e42be04ce0af2af1ce0c89074e8b88947cbd36035d23"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpdump",
+          "sha256": "a7877918d01a98466d88980b2163756acd5926b602e97c2efb9e8de8a5a27a39"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/rendiix/termux-partition-tools/main/prebuilt-binary/arm64-v8a/bin/lpdump",
+          "sha256": "c6e3a55260956b8beabaaaf81701642145717aa0b2cbe31ee2c17576f88a1056"
+        }
+      }
+    },
+    "lpadd": {
+      "category": "dynamic",
+      "description": "Adicionar partição a um super.img existente",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/windows_x86/lpadd.exe",
+          "sha256": "c601a13c014ad528929dd1810851150ae050260127b0e0ac3cf040f8d2c62f49"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpadd",
+          "sha256": "98cdf77989fb6c24549a49c6f5aec1ad9a4e03728e2c9fb89b558e3783975d7e"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/rendiix/termux-partition-tools/main/prebuilt-binary/arm64-v8a/bin/lpadd",
+          "sha256": "5a18be19bb0eb895cabda9912792523b78b11cfe685bd3fe7e64cb8b56c86ef8"
+        }
+      }
+    },
+    "lpflash": {
+      "category": "dynamic",
+      "description": "Gravar partições lógicas diretamente (avançado)",
+      "required": true,
+      "platforms": {
+        "windows": "",
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpflash",
+          "sha256": "6f65bf232356c9ef08227c4b110ef4e63779c15964391c438898932335e0e33f"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/rendiix/termux-partition-tools/main/prebuilt-binary/arm64-v8a/bin/lpflash",
+          "sha256": "4fa5f4851795a174e9b89a95f117c25d71fc7945ceac586adf6cb27ffe3c28a9"
+        }
+      }
+    },
+    "mkfs.erofs": {
+      "category": "filesystem",
+      "description": "Criar imagens EROFS (com fs_config/file_contexts)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/mkfs.erofs.exe",
+          "sha256": "3ae22df2c3ea1808c19cb097e81076ff5f7fbb74843a3b39ccc7e96a8f5424bf"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/mkfs.erofs",
+          "sha256": "c84d85fe5ed6adb62283705d853ff33001e355967c183c75041f6b16ce9501b9"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/mkfs.erofs",
+          "sha256": "477057ddc619cf6cb7a31786b2562eacb9395310d9d8267e2fe3e44f5941571d"
+        }
+      }
+    },
+    "extract.erofs": {
+      "category": "filesystem",
+      "description": "Extrair imagens EROFS preservando contextos SELinux",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/extract.erofs.exe",
+          "sha256": "82386efd97b7f65ffed64233174e1dabf7283f417285a70317e30338bc992502"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/extract.erofs",
+          "sha256": "3746c94c5adb6a9389e362091050d0861931157cad99fdc8b4427c66c6d0dafe"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/extract.erofs",
+          "sha256": "66459c2c3fec9a816bfd69c4e919e6aa8fa754dfc859ddb2e3e5fbad65b70beb"
+        }
+      }
+    },
+    "fsck.erofs": {
+      "category": "filesystem",
+      "description": "Verificar/extrair EROFS (fallback via fsck.erofs)",
+      "required": false,
+      "platforms": {
+        "windows": "",
+        "linux_x64": "",
+        "android_arm64": ""
+      }
+    },
+    "make_ext4fs": {
+      "category": "filesystem",
+      "description": "Criar imagens EXT4 (Android)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/make_ext4fs.exe",
+          "sha256": "79a85c1fe5b9f0d7621dc0284d8fc203a1da6d06e2ceac6b55564e1f8c23ea60"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/make_ext4fs",
+          "sha256": "cd7f6622536ec90f067b0b9cf648a7e9471bcebc5fee4a83f161348c210dd5f3"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/make_ext4fs",
+          "sha256": "c9becdb6bc439b43e5e2ed6956fc1e28f20993b24b89b99cd3fbc10b679757fc"
+        }
+      }
+    },
+    "mke2fs": {
+      "category": "filesystem",
+      "description": "Criar imagens EXT4 (e2fsprogs)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/mke2fs.exe",
+          "sha256": "677532aaa20664bba145db0d906238507d1c4c0429cefffe019b333d6a4fca34"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/mke2fs",
+          "sha256": "d96fdbf9b828d5e0f189b402153b044b54aa5e5314d15083a14e00a6cf228a3d"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/mke2fs",
+          "sha256": "b0b626ea3b9ecd80eb666e5bb02d093708a405807d43a654ab0c978142f3cb92"
+        }
+      }
+    },
+    "e2fsdroid": {
+      "category": "filesystem",
+      "description": "Popular imagens EXT4 preservando contextos SELinux",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/e2fsdroid.exe",
+          "sha256": "52beb66f375f1825c840d300313ea5de2ed6c38a525de05d0166e1e74988e58b"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/e2fsdroid",
+          "sha256": "2dfb4fa5fb8e0a0c7e80436529c95eccf8fb029e34b7c408a75c16d569669a06"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/e2fsdroid",
+          "sha256": "579d1e1560b8946994e34b4bb39091dd3d234da959570712ed8a052076c6f586"
+        }
+      }
+    },
+    "mkfs.f2fs": {
+      "category": "filesystem",
+      "description": "Criar imagens F2FS",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/mkfs.f2fs.exe",
+          "sha256": "9a54ca450d3cd0b292b4a8b2dbfcc202bdf471aede98c25aa09728d6b8b1931d"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/mkfs.f2fs",
+          "sha256": "144d9896580185a042f8b9607c30901eb5bb1901d4b924ef12068c78c0e9243d"
+        },
+        "android_arm64": ""
+      }
+    },
+    "sload.f2fs": {
+      "category": "filesystem",
+      "description": "Popular imagens F2FS",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/sload.f2fs.exe",
+          "sha256": "3e3ef4b882befb42a1b351083e0e40fe4f90579b468421344fe257b94ef29fcd"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/sload.f2fs",
+          "sha256": "755877ff1fe675ddeefb9046f6114ce1b309ae303103701313b2aa325633626b"
+        },
+        "android_arm64": ""
+      }
+    },
     "magiskboot": {
-      "url": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
-      "archive": "zip",
-      "member": "lib/x86_64/libmagiskboot.so"
+      "category": "boot",
+      "description": "Unpack/repack de boot.img (kernel/ramdisk/header AVB)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Windows/AMD64/magiskboot.exe",
+          "sha256": "d597dce02943df7631cb714d5faae2380d938715722a3d9f183f531d16dbdbec"
+        },
+        "linux_x64": {
+          "url": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+          "archive": "zip",
+          "member": "lib/x86_64/libmagiskboot.so",
+          "sha256": "d7e69a2891a5a1ee3151347403e6d0e21bb097864363d48d366bdfefd931b052"
+        },
+        "android_arm64": {
+          "url": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+          "archive": "zip",
+          "member": "lib/arm64-v8a/libmagiskboot.so",
+          "sha256": "97e9ec75731103d31c9e1effca7a50c6444309ce8f78c2ec27e9fe721da4bb54"
+        }
+      }
     },
-    "lpunpack": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpunpack",
-    "lpmake": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpmake",
-    "lpdump": "https://raw.githubusercontent.com/ravindu644/android-lptools-static-x86_64/main/lpdump",
-    "mkfs.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/mkfs.erofs",
-    "extract.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Linux/x86_64/extract.erofs",
-    "simg2img": "",
-    "img2simg": "",
-    "payload-dumper-go": {
-      "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_amd64.tar.gz",
-      "archive": "tar.gz",
-      "member": "payload-dumper-go"
+    "avbtool": {
+      "category": "avb",
+      "description": "Assinatura AVB 2.0 / vbmeta (script Python oficial AOSP; requer python3 + openssl no PATH)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://raw.githubusercontent.com/jbeich/platform_external_avb/master/avbtool.py",
+          "sha256": "e5a664a38db623da00f080219bc0ee60a640a9dc4a872803616fae4938ac749b"
+        },
+        "linux_x64": {
+          "url": "https://raw.githubusercontent.com/jbeich/platform_external_avb/master/avbtool.py",
+          "sha256": "e5a664a38db623da00f080219bc0ee60a640a9dc4a872803616fae4938ac749b"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/jbeich/platform_external_avb/master/avbtool.py",
+          "sha256": "e5a664a38db623da00f080219bc0ee60a640a9dc4a872803616fae4938ac749b"
+        }
+      }
     },
     "zipalign": {
-      "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
-      "archive": "zip",
-      "member": "android-14/zipalign"
+      "category": "signing",
+      "description": "Alinhar APK/ZIP (zipalign)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
+          "archive": "zip",
+          "member": "android-14/zipalign.exe",
+          "notes": "build-tools grande; sha256 não verificado"
+        },
+        "linux_x64": {
+          "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+          "archive": "zip",
+          "member": "android-14/zipalign",
+          "notes": "build-tools grande; sha256 não verificado"
+        },
+        "android_arm64": {
+          "url": "https://raw.githubusercontent.com/rendiix/termux-zipalign/main/prebuilt-binary/arm64-v8a/zipalign",
+          "sha256": "1d8a5151e8c83f3990b149e4e6273be0f0526e5f002cf38ce41c49416a035e97"
+        }
+      }
     },
     "apksigner": {
-      "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
-      "archive": "zip",
-      "member": "android-14/lib/apksigner.jar"
+      "category": "signing",
+      "description": "Assinar APK/ZIP (apksigner.jar; requer Java)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
+          "archive": "zip",
+          "member": "android-14/lib/apksigner.jar",
+          "notes": "build-tools grande; sha256 não verificado"
+        },
+        "linux_x64": {
+          "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+          "archive": "zip",
+          "member": "android-14/lib/apksigner.jar",
+          "notes": "build-tools grande; sha256 não verificado"
+        },
+        "android_arm64": {
+          "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+          "archive": "zip",
+          "member": "android-14/lib/apksigner.jar",
+          "notes": "build-tools grande; sha256 não verificado"
+        }
+      }
     },
-    "signapk": "https://github.com/MenderAOSP/tools/releases/download/v0.4.2/signapk.jar",
-    "baksmali": "https://github.com/JesusFreke/smali/releases/download/3.0.12/smali-baksmali-3.0.12.jar",
-    "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
+    "signapk": {
+      "category": "signing",
+      "description": "Assinatura v1 clássica (signapk.jar / shim)",
+      "required": true,
+      "platforms": {
+        "windows": "",
+        "linux_x64": "",
+        "android_arm64": ""
+      },
+      "notes": "Fonte original (MenderAOSP/tools) removida do GitHub; no Windows use apksigner.jar (fluxo principal do patching.py). Linux/Android: shim scripts/shims/signapk sobre o apksigner."
+    },
+    "baksmali": {
+      "category": "signing",
+      "description": "Descompilar dex -> smali (requer Java)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+          "sha256": "7d6578dfe5c44f1984b64268e91834432b0942d49e08186a501039dd92b58213",
+          "notes": "jar do Google Maven (requer Java)"
+        },
+        "linux_x64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+          "sha256": "7d6578dfe5c44f1984b64268e91834432b0942d49e08186a501039dd92b58213",
+          "notes": "jar do Google Maven (requer Java)"
+        },
+        "android_arm64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+          "sha256": "7d6578dfe5c44f1984b64268e91834432b0942d49e08186a501039dd92b58213"
+        }
+      }
+    },
+    "smali": {
+      "category": "signing",
+      "description": "Compilar smali -> dex (requer Java)",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/3.0.10/smali-3.0.10.jar",
+          "sha256": "ab9dbab873fff677deb2cfd95ea60b9295ebd53b58ec8533e9e1110b2451e540"
+        },
+        "linux_x64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/3.0.10/smali-3.0.10.jar",
+          "sha256": "ab9dbab873fff677deb2cfd95ea60b9295ebd53b58ec8533e9e1110b2451e540"
+        },
+        "android_arm64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/3.0.10/smali-3.0.10.jar",
+          "sha256": "ab9dbab873fff677deb2cfd95ea60b9295ebd53b58ec8533e9e1110b2451e540"
+        }
+      }
+    },
     "libc++.so": {
-      "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
-      "archive": "zip",
-      "member": "android-14/lib64/libc++.so"
+      "category": "dependency",
+      "description": "Runtime C++ exigido por zipalign/simg2img (Linux)",
+      "required": false,
+      "platforms": {
+        "windows": "",
+        "linux_x64": {
+          "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+          "archive": "zip",
+          "member": "android-14/lib64/libc++.so",
+          "notes": "build-tools grande; sha256 não verificado"
+        },
+        "android_arm64": ""
+      }
     },
-    "smali_dep_util.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
-    "smali_dep_dexlib2.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
-    "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
-    "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
-    "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
-    "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
-    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar"
-  },
-  "android_arm64": {
-    "magiskboot": {
-      "url": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
-      "archive": "zip",
-      "member": "lib/arm64-v8a/libmagiskboot.so"
+    "smali_dep_util.jar": {
+      "category": "dependency",
+      "description": "Dependência do smali/baksmali",
+      "required": false,
+      "platforms": {
+        "windows": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+          "sha256": "cc2ef8349765644e4b15371f2c9f77d69b5412a094a38fe5fd992a124b7322fe"
+        },
+        "linux_x64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+          "sha256": "cc2ef8349765644e4b15371f2c9f77d69b5412a094a38fe5fd992a124b7322fe"
+        },
+        "android_arm64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+          "sha256": "cc2ef8349765644e4b15371f2c9f77d69b5412a094a38fe5fd992a124b7322fe"
+        }
+      }
     },
-    "lpunpack": "",
-    "lpmake": "",
-    "lpdump": "",
-    "mkfs.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/mkfs.erofs",
-    "extract.erofs": "https://raw.githubusercontent.com/SaneHyuke/MIO-KITCHEN-SOURCE/master/bin/Android/aarch64/extract.erofs",
-    "simg2img": "",
-    "img2simg": "",
-    "payload-dumper-go": {
-      "url": "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_arm64.tar.gz",
-      "archive": "tar.gz",
-      "member": "payload-dumper-go"
+    "smali_dep_dexlib2.jar": {
+      "category": "dependency",
+      "description": "Dependência do smali/baksmali",
+      "required": false,
+      "platforms": {
+        "windows": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
+          "sha256": "688dee6a46962a4dd1774b64be926534b0b6504bfd5d5c9f89c0f5af284f50c1"
+        },
+        "linux_x64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
+          "sha256": "688dee6a46962a4dd1774b64be926534b0b6504bfd5d5c9f89c0f5af284f50c1"
+        },
+        "android_arm64": {
+          "url": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
+          "sha256": "688dee6a46962a4dd1774b64be926534b0b6504bfd5d5c9f89c0f5af284f50c1"
+        }
+      }
     },
-    "zipalign": "",
-    "apksigner": "",
-    "signapk": "",
-    "baksmali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
-    "smali": "https://dl.google.com/android/maven2/com/android/tools/smali/smali/3.0.10/smali-3.0.10.jar",
-    "smali_dep_util.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
-    "smali_dep_dexlib2.jar": "https://dl.google.com/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
-    "smali_dep_jcommander.jar": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
-    "smali_dep_guava.jar": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
-    "smali_dep_failureaccess.jar": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
-    "smali_dep_antlr_runtime.jar": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
-    "smali_dep_stringtemplate.jar": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar"
+    "smali_dep_jcommander.jar": {
+      "category": "dependency",
+      "description": "Dependência do smali/baksmali",
+      "required": false,
+      "platforms": {
+        "windows": {
+          "url": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
+          "sha256": "156be736199c990321d9ff77090b199629cfc9865e2d6c13f7cd291bb1641817"
+        },
+        "linux_x64": {
+          "url": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
+          "sha256": "156be736199c990321d9ff77090b199629cfc9865e2d6c13f7cd291bb1641817"
+        },
+        "android_arm64": {
+          "url": "https://repo1.maven.org/maven2/com/beust/jcommander/1.64/jcommander-1.64.jar",
+          "sha256": "156be736199c990321d9ff77090b199629cfc9865e2d6c13f7cd291bb1641817"
+        }
+      }
+    },
+    "smali_dep_guava.jar": {
+      "category": "dependency",
+      "description": "Dependência do smali/baksmali",
+      "required": false,
+      "platforms": {
+        "windows": {
+          "url": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
+          "sha256": "686404f2d1d4d221911f96bd627ff60dac2226a5dfa6fb8ba517073eb97ec0ef"
+        },
+        "linux_x64": {
+          "url": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
+          "sha256": "686404f2d1d4d221911f96bd627ff60dac2226a5dfa6fb8ba517073eb97ec0ef"
+        },
+        "android_arm64": {
+          "url": "https://repo1.maven.org/maven2/com/google/guava/guava/27.1-android/guava-27.1-android.jar",
+          "sha256": "686404f2d1d4d221911f96bd627ff60dac2226a5dfa6fb8ba517073eb97ec0ef"
+        }
+      }
+    },
+    "smali_dep_failureaccess.jar": {
+      "category": "dependency",
+      "description": "Dependência do smali/baksmali",
+      "required": false,
+      "platforms": {
+        "windows": {
+          "url": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+          "sha256": "a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26"
+        },
+        "linux_x64": {
+          "url": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+          "sha256": "a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26"
+        },
+        "android_arm64": {
+          "url": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+          "sha256": "a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26"
+        }
+      }
+    },
+    "smali_dep_antlr_runtime.jar": {
+      "category": "dependency",
+      "description": "Dependência do smali/baksmali",
+      "required": false,
+      "platforms": {
+        "windows": {
+          "url": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
+          "sha256": "ce3fc8ecb10f39e9a3cddcbb2ce350d272d9cd3d0b1e18e6fe73c3b9389c8734"
+        },
+        "linux_x64": {
+          "url": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
+          "sha256": "ce3fc8ecb10f39e9a3cddcbb2ce350d272d9cd3d0b1e18e6fe73c3b9389c8734"
+        },
+        "android_arm64": {
+          "url": "https://repo1.maven.org/maven2/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar",
+          "sha256": "ce3fc8ecb10f39e9a3cddcbb2ce350d272d9cd3d0b1e18e6fe73c3b9389c8734"
+        }
+      }
+    },
+    "smali_dep_stringtemplate.jar": {
+      "category": "dependency",
+      "description": "Dependência do smali/baksmali",
+      "required": false,
+      "platforms": {
+        "windows": {
+          "url": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
+          "sha256": "f66ce72e965e5301cb0f020e54d2ba6ad76feb91b3cbfc30dbbf00c06a6df6d7"
+        },
+        "linux_x64": {
+          "url": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
+          "sha256": "f66ce72e965e5301cb0f020e54d2ba6ad76feb91b3cbfc30dbbf00c06a6df6d7"
+        },
+        "android_arm64": {
+          "url": "https://repo1.maven.org/maven2/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar",
+          "sha256": "f66ce72e965e5301cb0f020e54d2ba6ad76feb91b3cbfc30dbbf00c06a6df6d7"
+        }
+      }
+    }
   }
 }

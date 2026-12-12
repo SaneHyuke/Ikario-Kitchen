@@ -330,12 +330,22 @@ class PartitionManager:
             }
 
         if fs == "ext4":
-            mkfs = shutil.which("make_ext4fs") or shutil.which("mke2fs")
-            if not mkfs:
-                raise RuntimeError("No EXT4 builder found (make_ext4fs/mke2fs). Install one or use EROFS repack.")
+            # Resolve via BinaryManager (binaries/<plataforma>/ ou PATH), com
+            # tentativa de download do manifesto quando ausente.
+            make_ext4fs = self.binaries.resolve("make_ext4fs")
+            if not make_ext4fs.exists:
+                self.binaries.ensure_tool("make_ext4fs")
+                make_ext4fs = self.binaries.resolve("make_ext4fs")
+            mke2fs = self.binaries.resolve("mke2fs")
+            mkfs_path = make_ext4fs.path if make_ext4fs.exists else (mke2fs.path if mke2fs.exists else None)
+            if not mkfs_path:
+                raise RuntimeError(
+                    "Nenhum criador EXT4 encontrado (make_ext4fs/mke2fs). "
+                    "Baixe em Configurações > Gerenciar Binários ou use repack EROFS."
+                )
             # Simple mke2fs+populate path is distro-dependent; keep a clear, explicit command.
-            if Path(mkfs).name == "make_ext4fs":
-                cmd = [mkfs, "-L", label or src.name, "-a", mount_point, str(out_img), str(src)]
+            if Path(mkfs_path).name.startswith("make_ext4fs"):
+                cmd = [mkfs_path, "-L", label or src.name, "-a", mount_point, str(out_img), str(src)]
                 run_cmd(cmd)
                 return {"fs": "ext4", "output": str(out_img)}
             raise RuntimeError(
@@ -343,10 +353,20 @@ class PartitionManager:
             )
 
         if fs == "f2fs":
-            mkfs = shutil.which("mkfs.f2fs")
-            sload = shutil.which("sload.f2fs")
+            mkfs_tool = self.binaries.resolve("mkfs.f2fs")
+            sload_tool = self.binaries.resolve("sload.f2fs")
+            if not mkfs_tool.exists:
+                self.binaries.ensure_tool("mkfs.f2fs")
+                mkfs_tool = self.binaries.resolve("mkfs.f2fs")
+            if not sload_tool.exists:
+                self.binaries.ensure_tool("sload.f2fs")
+                sload_tool = self.binaries.resolve("sload.f2fs")
+            mkfs = str(mkfs_tool.path) if mkfs_tool.exists and mkfs_tool.path else shutil.which("mkfs.f2fs")
+            sload = str(sload_tool.path) if sload_tool.exists and sload_tool.path else shutil.which("sload.f2fs")
             if not mkfs or not sload:
-                raise RuntimeError("mkfs.f2fs/sload.f2fs not found. Install f2fs-tools.")
+                raise RuntimeError(
+                    "mkfs.f2fs/sload.f2fs não encontrados. Baixe em Configurações > Gerenciar Binários ou instale f2fs-tools."
+                )
             # Size must be provided by caller in real flows; create a sparse default.
             size_bytes = self._dir_size(src) + 256 * 1024 * 1024
             with open(out_img, "wb") as f:

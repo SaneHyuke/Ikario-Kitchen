@@ -10,10 +10,12 @@ from PySide6.QtCore import QObject, Signal
 
 from core import samsung_csc
 from core.android_bridge import get_storage_status, request_android_storage_permission_note
+from core.avb import AvbManager
 from core.binary_manager import BinaryManager
 from core.boot import BootManager
 from core.builder import Builder
 from core.debloater import Debloater
+from core.device_profiles import DeviceProfileManager
 from core.extractor import Extractor
 from core.i18n import I18n
 from core.logger import get_logger, setup_logger
@@ -42,6 +44,7 @@ class QtAppState(QObject):
     projects_changed = Signal()
     project_changed = Signal(object)
     locale_changed = Signal(str)
+    binaries_changed = Signal()
 
     def __init__(self, locale: str = "pt_BR", parent: Optional[QObject] = None):
         super().__init__(parent)
@@ -58,6 +61,8 @@ class QtAppState(QObject):
         self.patching = PatchingManager(self.binaries)
         self.builder = Builder(self.binaries)
         self.super_manager = SuperManager(self.binaries)
+        self.avb = AvbManager(self.binaries)
+        self.device_profiles = DeviceProfileManager()
         self.plugins = PluginManager()
 
         # Interface state.

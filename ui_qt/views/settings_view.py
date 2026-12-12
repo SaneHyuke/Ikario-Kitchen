@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from core.config import get_platform_key
 
 from .. import theme
+from ..binaries_dialog import BinariesDialog
 from ..widgets import Card, SectionHeader, KeyValueRow, data_table, hint, muted, table_item
 from .base_view import BaseView
 
@@ -84,13 +85,16 @@ class SettingsView(BaseView):
         check = theme.make_button(t("settings.check"), "tonal", "↻")
         check.clicked.connect(self.refresh_binaries)
         binaries_head.addWidget(check)
+        manage = theme.make_button(t("binaries.manage"), "filled", "⇩")
+        manage.clicked.connect(self._open_binaries_dialog)
+        binaries_head.addWidget(manage)
         binaries_card.add_layout(binaries_head)
         self.binaries_table = data_table(
             [t("settings.tool"), t("settings.status"), t("settings.source"), t("settings.path")]
         )
         self.binaries_table.setMinimumHeight(300)
         binaries_card.add(self.binaries_table)
-        binaries_card.add(hint(f"{t('settings.manifest')}: {self.state.binaries.base_dir / 'manifest.json'}"))
+        binaries_card.add(hint(f"{t('settings.manifest')}: {self.state.binaries.manifest_path()}"))
         binaries_card.add(hint(t("settings.binaries_hint_detail")))
         column.addWidget(binaries_card)
 
@@ -158,6 +162,11 @@ class SettingsView(BaseView):
             self.plugins_list.addItem(item)
 
     # ---------------- actions ----------------
+    def _open_binaries_dialog(self) -> None:
+        dialog = BinariesDialog(self.state, self)
+        dialog.exec()
+        self.refresh_binaries()
+
     def _change_locale(self, locale: str) -> None:
         if locale and locale != self.state.i18n.locale:
             self.state.set_locale(locale)

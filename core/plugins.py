@@ -101,7 +101,7 @@ class PluginManager:
         if not entry.exists():
             raise FileNotFoundError(f"Plugin entry not found: {entry}")
 
-        mod_name = f"ikario_plugin_{name.replace('-', '_')}"
+        mod_name = f"uka_plugin_{name.replace('-', '_')}"
         spec = importlib.util.spec_from_file_location(mod_name, entry)
         if spec is None or spec.loader is None:
             raise RuntimeError(f"Could not load plugin spec: {entry}")

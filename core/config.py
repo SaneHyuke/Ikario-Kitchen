@@ -5,7 +5,7 @@ import platform
 from pathlib import Path
 
 APP_NAME = "UKA Kitchen"
-APP_ID = "com.ikario.kitchen"
+APP_ID = "com.uka.kitchen"
 from datetime import date
 
 # Year-based version: v26 in 2026, v27 in 2027, ...
@@ -17,7 +17,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 def _is_writable(path: Path) -> bool:
     try:
-        test = path / ".ikario_write_test"
+        test = path / ".uka_write_test"
         path.mkdir(parents=True, exist_ok=True)
         test.write_text("ok", encoding="utf-8")
         test.unlink(missing_ok=True)
@@ -29,14 +29,22 @@ def _is_writable(path: Path) -> bool:
 if _is_writable(ROOT_DIR):
     DATA_DIR = ROOT_DIR
 else:
-    DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local" / "share"))) / "IkarioKitchen"
+    _xdg = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local" / "share")))
+    DATA_DIR = _xdg / "UKAKitchen"
+    # Migração: instalações feitas com o nome antigo continuam usando a pasta
+    # anterior (projetos/binários já baixados) até o usuário migrar manualmente.
+    _legacy = _xdg / "IkarioKitchen"
+    if _legacy.is_dir() and not DATA_DIR.exists():
+        DATA_DIR = _legacy
 
 PROJECTS_DIR = DATA_DIR / "projects"
 BINARIES_DIR = DATA_DIR / "binaries"
 PLUGINS_DIR = DATA_DIR / "plugins"
+USER_PROFILES_DIR = DATA_DIR / "profiles"
 # Read-only resources stay with the app bundle when present
 LOCALES_DIR = ROOT_DIR / "locales" if (ROOT_DIR / "locales").exists() else DATA_DIR / "locales"
-ASSETS_DIR = ROOT_DIR / "assets" if (ROOT_DIR / "assets").exists() else DATA_DIR / "assets" 
+ASSETS_DIR = ROOT_DIR / "assets" if (ROOT_DIR / "assets").exists() else DATA_DIR / "assets"
+BUILTIN_PROFILES_DIR = ASSETS_DIR / "profiles"
 
 SUPPORTED_IMAGE_FS = ("ext4", "erofs", "f2fs")
 PARTITIONS_COMMON = (
@@ -78,7 +86,7 @@ def platform_bin_dir() -> Path:
 
 
 def ensure_app_dirs() -> None:
-    for p in (PROJECTS_DIR, BINARIES_DIR, PLUGINS_DIR):
+    for p in (PROJECTS_DIR, BINARIES_DIR, PLUGINS_DIR, USER_PROFILES_DIR):
         p.mkdir(parents=True, exist_ok=True)
     # LOCALES_DIR/ASSETS_DIR may be read-only (system install)
     for p in (LOCALES_DIR, ASSETS_DIR):

@@ -1,0 +1,16 @@
+{
+  "codename": "motorola-ab",
+  "name": "Motorola (A/B)",
+  "manufacturer": "Motorola",
+  "abi": "arm64-v8a",
+  "partition_scheme": "a_b",
+  "super_size": 8589934592,
+  "super_name": "super",
+  "metadata_size": 65536,
+  "metadata_slots": 2,
+  "group_name": "main",
+  "dynamic_partitions": ["system", "vendor", "product", "system_ext", "odm"],
+  "preferred_fs": {},
+  "flags": {"vbmeta_patch": true},
+  "notes": "Template Motorola A/B. Ajuste super_size via lpdump do dispositivo alvo."
+}

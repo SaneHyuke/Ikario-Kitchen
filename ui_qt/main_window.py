@@ -185,7 +185,7 @@ class MainWindow(QMainWindow):
         layout.setSpacing(6)
 
         # ---- Left: app icon + compact title ----
-        icon_path = ASSETS_DIR / "icons" / "ikario-kitchen-32.png"
+        icon_path = ASSETS_DIR / "icons" / "uka-kitchen-32.png"
         if icon_path.exists():
             logo = QLabel()
             pixmap = QPixmap(str(icon_path))
@@ -307,6 +307,7 @@ class MainWindow(QMainWindow):
     # State wiring
     # =================================================================
     def _connect_state(self) -> None:
+        self.state.binaries_changed.connect(self._refresh_health)
         self.state.projects_changed.connect(self._refresh_project_selector)
         self.state.project_changed.connect(self._project_changed)
         self.state.toast_requested.connect(self._show_toast)
@@ -469,6 +470,3 @@ class MainWindow(QMainWindow):
             pass
         super().closeEvent(event)
 
-
-# Backwards-compatible alias for code importing the old class name.
-IkarioMainWindow = MainWindow

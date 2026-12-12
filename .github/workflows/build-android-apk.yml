@@ -79,7 +79,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install \
             "PySide6==${PYSIDE_VERSION}" \
-            jinja2 pkginfo tqdm "packaging==24.1"
+            jinja2 pkginfo tqdm requests "packaging==24.1"
 
       - name: Cache Android wheels
         uses: actions/cache@v4
@@ -98,6 +98,10 @@ jobs:
           [ -f "android-wheels/$SHIBOKEN_WHEEL" ] || \
             curl -fL --retry 3 -o "android-wheels/$SHIBOKEN_WHEEL" "$BASE/shiboken6/$SHIBOKEN_WHEEL"
           ls -lh android-wheels
+
+      - name: Fetch Android binaries
+        # O host é Linux x64, mas os binários empacotados no APK são android_arm64.
+        run: python3 scripts/fetch_binaries.py --platform android_arm64
 
       - name: Build APK (Qt for Android)
         run: |

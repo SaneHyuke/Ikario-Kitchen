@@ -5,13 +5,18 @@ import logging
 from pathlib import Path
 from typing import List, Optional
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
+    QMessageBox,
     QPlainTextEdit,
+    QSpinBox,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -42,7 +47,10 @@ class CompileView(BaseView):
 
     def __init__(self, state, parent: Optional[QWidget] = None):
         super().__init__(state, parent)
+        self._selected_profile = None
         self._build()
+        self._populate_profiles()
+        self._populate_avb_keys()
         self._apply_project_defaults()
 
     def _build(self) -> None:
@@ -154,7 +162,21 @@ class CompileView(BaseView):
         layout.setContentsMargins(8, 8, 8, 8)
         card = Card()
         card.add(SectionHeader(t("build.super_section"), glyph="▦"))
+        profile_row = QHBoxLayout()
+        profile_row.addWidget(QLabel(t("profiles.select")))
+        self.profile_combo = QComboBox()
+        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
+        profile_row.addWidget(self.profile_combo, 1)
+        import_profile = theme.make_button(t("profiles.import"), "outlined", "⤓")
+        import_profile.clicked.connect(self._import_profile)
+        profile_row.addWidget(import_profile)
+        card.add_layout(profile_row)
+        self.profile_info = muted("")
+        card.add(self.profile_info)
+        self.super_validation = muted("")
+        card.add(self.super_validation)
         self.super_images = QPlainTextEdit()
+        self.super_images.textChanged.connect(self._update_super_validation)
         self.super_images.setPlaceholderText(t("build.super_images"))
         self.super_images.setMaximumHeight(130)
         card.add(self.super_images)
@@ -241,6 +263,85 @@ class CompileView(BaseView):
             done=done,
         )
 
+    # ---------------- device profiles ----------------
+    def _populate_profiles(self, select_codename: str = "") -> None:
+        self.profile_combo.blockSignals(True)
+        self.profile_combo.clear()
+        self.profile_combo.addItem(self.t("profiles.none"), "")
+        for profile in self.state.device_profiles.list_profiles():
+            self.profile_combo.addItem(profile.display_name(), profile.codename)
+        index = 0
+        if select_codename:
+            found = self.profile_combo.findData(select_codename)
+            if found >= 0:
+                index = found
+        self.profile_combo.setCurrentIndex(index)
+        self.profile_combo.blockSignals(False)
+        self._on_profile_changed()
+
+    def _selected_codename(self) -> str:
+        return str(self.profile_combo.currentData() or "") if hasattr(self, "profile_combo") else ""
+
+    def _on_profile_changed(self, *_args) -> None:
+        codename = self._selected_codename()
+        self._selected_profile = self.state.device_profiles.get_profile(codename) if codename else None
+        profile = self._selected_profile
+        if profile is None:
+            self.profile_info.setText("")
+        else:
+            limit = human_size(profile.super_size) if profile.super_size else self.t("profiles.unlimited")
+            self.profile_info.setText(
+                f"{profile.display_name()} · {profile.partition_scheme} · "
+                f"super ≤ {limit} · {', '.join(profile.dynamic_partitions)}"
+            )
+        self._update_super_validation()
+
+    def _update_super_validation(self) -> None:
+        if not hasattr(self, "super_validation"):
+            return
+        profile = getattr(self, "_selected_profile", None)
+        if profile is None:
+            self.super_validation.setText("")
+            return
+        mapping = _mapping(self.super_images)
+        sizes = self.state.device_profiles.sizes_of_paths(mapping)
+        validation = self.state.device_profiles.validate_sizes(profile, sizes)
+        if validation.used_bytes is None:
+            self.super_validation.setText(self.t("profiles.no_images"))
+            self.super_validation.setStyleSheet("")
+            return
+        limit_text = human_size(profile.super_size) if profile.super_size else self.t("profiles.unlimited")
+        text = f"{self.t('profiles.used')}: {human_size(validation.used_bytes)} / {limit_text}"
+        if validation.errors:
+            text += f" — {validation.errors[0]}"
+            self.super_validation.setStyleSheet(f"color: {theme.ERROR};")
+        elif validation.warnings:
+            text += f" — {validation.warnings[0]}"
+            self.super_validation.setStyleSheet(f"color: {theme.WARNING};")
+        else:
+            self.super_validation.setStyleSheet(f"color: {theme.SUCCESS};")
+        self.super_validation.setText(text)
+
+    def _import_profile(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            self.t("profiles.import"),
+            "",
+            "Profile/build.prop/lpdump (*.json *.prop *.txt);;All files (*)",
+        )
+        if not path:
+            return
+
+        def done(profile, error):
+            if error:
+                self.state.toast(str(error))
+                self.state.log(f"[ERRO] {error}", logging.ERROR)
+                return
+            self._populate_profiles(select_codename=profile.codename)
+            self.state.toast(f"{self.t('profiles.imported')}: {profile.display_name()}")
+
+        self.run_bg(self.state.device_profiles.import_dump_file, path, done=done)
+
     def _build_super(self) -> None:
         mapping = _mapping(self.super_images)
         output = self.super_output.text().strip()
@@ -250,6 +351,22 @@ class CompileView(BaseView):
         if not output:
             self.state.toast(self.t("super.output_required"))
             return
+        profile = self._selected_profile
+        if profile is not None:
+            sizes = self.state.device_profiles.sizes_of_paths(mapping)
+            validation = self.state.device_profiles.validate(profile, sizes)
+            if validation.errors:
+                answer = QMessageBox.question(
+                    self,
+                    self.t("profiles.title"),
+                    "\n".join(validation.errors)
+                    + "\n\n"
+                    + self.t("profiles.too_big_question"),
+                )
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
+            elif validation.warnings:
+                self.super_status.setText("\n".join(validation.warnings))
         self.state.set_status(self.t("build.building_super"))
 
         def done(result, error):
@@ -307,6 +424,55 @@ class CompileView(BaseView):
         self.boot_result = read_only_text(120)
         fstab_card.add(self.boot_result)
         layout.addWidget(fstab_card)
+
+        avb_card = Card()
+        avb_card.add(SectionHeader(t("avb.title"), glyph="◆"))
+        self.avb_image = QLineEdit()
+        self.avb_image.setPlaceholderText(t("avb.image"))
+        avb_card.add(path_row(self.avb_image, lambda: self.browse_file(self.avb_image)))
+
+        avb_row = QHBoxLayout()
+        avb_row.addWidget(QLabel(t("avb.partition")))
+        self.avb_partition = QLineEdit("boot")
+        self.avb_partition.setFixedWidth(130)
+        avb_row.addWidget(self.avb_partition)
+        avb_row.addWidget(QLabel(t("avb.key")))
+        self.avb_key = QComboBox()
+        avb_row.addWidget(self.avb_key, 1)
+        avb_row.addWidget(QLabel(t("avb.rollback")))
+        self.avb_rollback = QSpinBox()
+        self.avb_rollback.setRange(0, 2147483647)
+        self.avb_rollback.setFixedWidth(120)
+        avb_row.addWidget(self.avb_rollback)
+        avb_card.add_layout(avb_row)
+
+        self.avb_disable_verification = QCheckBox(t("avb.disable_verification"))
+        self.avb_disable_verification.setChecked(True)
+        avb_card.add(self.avb_disable_verification)
+        self.avb_disable_hashtree = QCheckBox(t("avb.disable_hashtree"))
+        avb_card.add(self.avb_disable_hashtree)
+
+        self.avb_output = QLineEdit()
+        self.avb_output.setPlaceholderText(t("avb.output"))
+        avb_card.add(path_row(self.avb_output, lambda: self.save_file(self.avb_output, file_filter="Images (*.img);;All files (*)")))
+
+        avb_buttons = QHBoxLayout()
+        avb_info = theme.make_button(t("avb.info"), "outlined", "⌕")
+        avb_info.clicked.connect(self._avb_info)
+        avb_make = theme.make_button(t("avb.make_vbmeta"), "filled", "⚿")
+        avb_make.clicked.connect(self._avb_make_vbmeta)
+        avb_hash = theme.make_button(t("avb.hash_footer"), "tonal", "#")
+        avb_hash.clicked.connect(self._avb_hash_footer)
+        avb_tree = theme.make_button(t("avb.hashtree_footer"), "tonal", "🌳")
+        avb_tree.clicked.connect(self._avb_hashtree_footer)
+        for btn in (avb_info, avb_make, avb_hash, avb_tree):
+            avb_buttons.addWidget(btn)
+        avb_buttons.addStretch(1)
+        avb_card.add_layout(avb_buttons)
+        self.avb_result = read_only_text(90)
+        avb_card.add(self.avb_result)
+        avb_card.add(hint(t("avb.hint")))
+        layout.addWidget(avb_card)
         layout.addStretch(1)
         return page
 
@@ -378,19 +544,112 @@ class CompileView(BaseView):
         self.run_bg(work, done=done)
 
     # =================================================================
+    # AVB2 / vbmeta
+    # =================================================================
+    def _populate_avb_keys(self) -> None:
+        self.avb_key.clear()
+        self.avb_key.addItem(self.t("avb.default_key"), "")
+        for key in self.state.avb.available_keys():
+            self.avb_key.addItem(key.name, str(key))
+
+    def _avb_key_path(self) -> Optional[Path]:
+        data = self.avb_key.currentData()
+        return Path(str(data)) if data else None
+
+    def _avb_kwargs(self) -> dict:
+        key = self._avb_key_path()
+        return {
+            "key": key,
+            "algorithm": self.state.avb.algorithm_for_key(key),
+            "rollback_index": int(self.avb_rollback.value()),
+            "disable_verification": self.avb_disable_verification.isChecked(),
+            "disable_hashtree": self.avb_disable_hashtree.isChecked(),
+        }
+
+    def _avb_target_image(self) -> str:
+        return self.avb_image.text().strip() or self.boot_image.text().strip()
+
+    def _avb_info(self) -> None:
+        image = self._avb_target_image()
+        if not image:
+            self.state.toast(self.t("avb.image_required"))
+            return
+        self.state.set_status(self.t("avb.inspecting"))
+
+        def done(result, error):
+            if error:
+                self.avb_result.setPlainText(str(error))
+                self.state.toast(str(error))
+                return
+            self.state.set_status(self.t("avb.info_done"))
+            lines = [f"{k}: {v}" for k, v in (result.get("fields") or {}).items()]
+            if result.get("descriptors"):
+                lines.append("")
+                lines.append("Descriptors:")
+                lines.extend(f"  {d}" for d in result["descriptors"])
+            self.avb_result.setPlainText("\n".join(lines) or str(result.get("raw", "")))
+
+        self.run_bg(self.state.avb.info_image, image, done=done)
+
+    def _avb_make_vbmeta(self) -> None:
+        output = self.avb_output.text().strip()
+        if not output:
+            self.state.toast(self.t("avb.output_required"))
+            return
+        image = self._avb_target_image()
+        descriptors = [image] if image else []
+        self.state.set_status(self.t("avb.building_vbmeta"))
+
+        def done(result, error):
+            if self.report_done(error, self.t("avb.vbmeta_done")):
+                self.avb_result.setPlainText(
+                    f"{result.get('output', output)}\nflags={result.get('flags')}"
+                )
+
+        self.run_bg(
+            self.state.avb.make_vbmeta,
+            output,
+            descriptor_images=descriptors,
+            done=done,
+            **self._avb_kwargs(),
+        )
+
+    def _avb_footer(self, hashtree: bool) -> None:
+        image = self._avb_target_image()
+        partition = self.avb_partition.text().strip()
+        if not image or not partition:
+            self.state.toast(self.t("avb.footer_required"))
+            return
+        self.state.set_status(self.t("avb.signing"))
+        fn = self.state.avb.add_hashtree_footer if hashtree else self.state.avb.add_hash_footer
+
+        def done(result, error):
+            if self.report_done(error, self.t("avb.footer_done")):
+                self.avb_result.setPlainText(str(result.get("image", image)))
+
+        self.run_bg(fn, image, partition, done=done, **self._avb_kwargs())
+
+    def _avb_hash_footer(self) -> None:
+        self._avb_footer(hashtree=False)
+
+    def _avb_hashtree_footer(self) -> None:
+        self._avb_footer(hashtree=True)
+
+    # =================================================================
     # Defaults
     # =================================================================
     def _apply_project_defaults(self) -> None:
         project = self.state.current_project
         if project is None:
             return
-        self.zip_output.setText(str(project.output_dir / "IkarioROM-flashable.zip"))
-        self.tar_output.setText(str(project.output_dir / "IkarioROM.tar"))
+        self.zip_output.setText(str(project.output_dir / "UKAROM-flashable.zip"))
+        self.tar_output.setText(str(project.output_dir / "UKAROM.tar"))
         self.image_source.setText(str(project.work_dir / "system"))
         self.image_output.setText(str(project.output_dir / "system.new.img"))
         self.super_output.setText(str(project.output_dir / "super.new.img"))
         self.boot_unpack.setText(str(project.work_dir / "boot_unpacked"))
         self.boot_output.setText(str(project.output_dir / "new-boot.img"))
+        self.avb_output.setText(str(project.output_dir / "vbmeta.img"))
 
     def on_show(self) -> None:
         self._apply_project_defaults()

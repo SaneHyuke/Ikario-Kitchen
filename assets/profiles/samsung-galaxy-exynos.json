@@ -1,0 +1,16 @@
+{
+  "codename": "samsung-exynos-galaxy",
+  "name": "Galaxy (Exynos)",
+  "manufacturer": "Samsung",
+  "abi": "arm64-v8a",
+  "partition_scheme": "a_only",
+  "super_size": 9126805504,
+  "super_name": "super",
+  "metadata_size": 65536,
+  "metadata_slots": 1,
+  "group_name": "main",
+  "dynamic_partitions": ["system", "vendor", "product", "system_ext", "odm"],
+  "preferred_fs": {"system": "ext4", "vendor": "ext4", "product": "ext4"},
+  "flags": {"tar_md5": true, "samsung_tar": true, "vbmeta_patch": true},
+  "notes": "Template Samsung Galaxy/Exynos (A-only, Odin .tar.md5). super_size é referência: confirme com lpdump do aparelho antes de validar builds."
+}

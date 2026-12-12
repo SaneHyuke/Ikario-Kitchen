@@ -149,7 +149,7 @@ if [ -n "$SLOT" ] && [ "$SLOT" != "_a" ] && [ "$SLOT" != "_b" ]; then
 fi
 [ -n "$SLOT" ] && ui_print "Detected slot: $SLOT"
 
-TMPDIR=/tmp/ikario_install
+TMPDIR=/tmp/uka_install
 rm -rf "$TMPDIR"
 mkdir -p "$TMPDIR" || abort "Cannot create temp dir"
 

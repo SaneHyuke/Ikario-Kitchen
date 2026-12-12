@@ -1,15 +1,36 @@
 # Changelog
 
-Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
+Todas as mudanças notáveis do UKA Kitchen. Formato inspirado em
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
 ### Adicionado
+- **Gerenciador de Binários** (Configurações → Gerenciar Binários): status
+  Instalado/Faltando por ferramenta, download dos faltantes com progresso e
+  verificação SHA-256. Manifesto v2 em `binaries/manifest.json` (com
+  compatibilidade aos formatos legado e schema v1) cobrindo 7z,
+  payload-dumper-go, simg2img/img2simg, lpdump/lpmake/lpunpack/lpadd/lpflash,
+  mkfs.erofs/extract.erofs/fsck.erofs, make_ext4fs/mke2fs/e2fsdroid,
+  mkfs.f2fs/sload.f2fs, magiskboot, avbtool, zipalign, apksigner, signapk e
+  smali/baksmali para Windows/Linux x64/Android ARM64.
+  `scripts/fetch_binaries.py` ganhou `--platform`, `--only`, `--force` e
+  `--check`; o workflow Android baixa os binários `android_arm64` antes do deploy.
+- **AVB2/vbmeta** (`core/avb.py` + card na aba Boot): `info_image`,
+  `make_vbmeta_image` com flags de desativação de verificação/hashtree
+  (bit 0 + bit 1), `add_hash_footer`/`add_hashtree_footer` para partições
+  repacotadas e chaves de teste AOSP `testkey_rsa2048.pem`/`testkey_rsa4096.pem`
+  em `assets/keys/`.
+- **Perfis de dispositivo** (`core/device_profiles.py` + `assets/profiles/`):
+  perfis embutidos (genéricos A-only/A/B/Virtual A/B, Samsung Galaxy Exynos,
+  Xiaomi, Motorola), importação de JSON/`lpdump`/`build.prop` e validação
+  pré-build do limite do `super.img` na aba Build → Super.
+- **Licença GPL-3.0** (`LICENSE` + `license` no `pyproject.toml`).
+
 - Integração Linux **sem `.deb`**: `scripts/install_linux.sh` instala em
   `~/.local` (sem root) e o workflow publica
-  `Ikario-Kitchen-linux-x64-portable.tar.gz` com o app + instalador, e um
-  **executável único** `Ikario-Kitchen-linux-x64` (PyInstaller `--onefile`).
+  `UKA-Kitchen-linux-x64-portable.tar.gz` com o app + instalador, e um
+  **executável único** `UKA-Kitchen-linux-x64` (PyInstaller `--onefile`).
 - Provisionamento automático de binários por plataforma
   (`scripts/fetch_binaries.py` + `binaries/manifest.json`): lpunpack, lpmake,
   lpdump, magiskboot, payload-dumper-go, zipalign, apksigner e smali/baksmali.
@@ -27,7 +48,19 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
 - `mkfs.erofs` Android (com `--fs-config-file`/`--file-contexts`) é baixado
   pelo manifesto; smali/baksmali 3.0.10 com suporte a **dex 041** (Android 16+).
 
+### Mudado
+- Identidade visual unificada como **UKA-Kitchen** (nome do repositório,
+  ícones `uka-kitchen*.png`, `pyproject.toml`, scripts `.deb`, instalador
+  portátil e workflows). Artefatos padronizados como `UKA-Kitchen-*` e
+  `--add-data plugins` incluído nos builds Windows/Linux.
+
 ### Corrigido
+- URLs mortas do manifesto antigo: `signapk.jar` (repositório removido; no
+  Windows o fluxo principal é o `apksigner.jar`) e `baksmali` 3.0.12
+  (passa a usar o jar do Google Maven).
+- Repack EXT4/F2FS agora resolve `make_ext4fs`/`mke2fs`/`mkfs.f2fs`/
+  `sload.f2fs` pelo `BinaryManager` (binários baixados ou PATH), não apenas
+  via `shutil.which`.
 - **Patch de assinatura do `services.jar`**: agora edita o dex direto e
   entende o container dex 041 do Android 16. O baksmali só lia a primeira
   entrada do container e o smali 3.0.10 não regravava o container, então o
@@ -59,11 +92,11 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
 - Console de logs recolhível com filtro ALL/INFO/WARN/ERROR, auto-scroll,
   limpar e exportar.
 - `requirements.txt`/`pyproject.toml`: dependência principal passa a ser
-  `PySide6`; script de entrada `ikario-kitchen = "ui_qt.app:main"`.
+  `PySide6`; script de entrada `uka-kitchen = "ui_qt.app:main"`.
 
 ### Adicionado
 - Empacotamento Qt: `scripts/build_deb_qt.sh` gera um `.deb` a partir da saída
-  do PyInstaller (`dist/IkarioKitchen`), com desktop entry e ícones.
+  do PyInstaller (`dist/UKAKitchen`), com desktop entry e ícones.
 - Workflows Windows/Linux atualizados para **PyInstaller** (sem Flutter/Flet).
 - `CHANGELOG.md`.
 
@@ -73,7 +106,7 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
   conteúdo com um bloco sólido. O `expand` vertical indevido foi removido.
 - Barra de progresso do dashboard espremida (agora com `expand` no eixo certo).
 - `.deb` instalado em `/opt` sem permissão de escrita: o app agora usa
-  `~/.local/share/IkarioKitchen` para `projects/`, `binaries/` e `plugins/`.
+  `~/.local/share/UKAKitchen` para `projects/`, `binaries/` e `plugins/`.
 - Detecção de EROFS com magic number em ordem de bytes invertida e extração via
   `fsck.erofs` quando `extract.erofs` não está disponível.
 - Diálogo de novo projeto: `NameError: dialog is not defined` nos callbacks
@@ -109,7 +142,7 @@ Todas as mudanças notáveis do Ikario Kitchen. Formato inspirado em
 
 ### Corrigido
 - Permissão de escrita em instalação de sistema (`/opt`): dados do usuário
-  passam para `~/.local/share/IkarioKitchen`.
+  passam para `~/.local/share/UKAKitchen`.
 
 ## [v0.1.4]
 

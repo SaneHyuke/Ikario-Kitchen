@@ -34,9 +34,10 @@ jobs:
 
       - name: Build Linux app (PyInstaller)
         run: |
-          pyinstaller --noconfirm --clean --windowed --name Uka-Kitchen \
+          pyinstaller --noconfirm --clean --windowed --name UKA-Kitchen \
             --add-data "locales:locales" \
             --add-data "assets:assets" \
+            --add-data "plugins:plugins" \
             --add-data "binaries:binaries" \
             main.py
 
@@ -51,29 +52,30 @@ jobs:
       - name: Package portable TAR.GZ (no .deb)
         run: |
           mkdir -p dist/portable
-          cp -r dist/Uka-Kitchen dist/portable/
+          cp -r dist/UKA-Kitchen dist/portable/
           cp scripts/install_linux.sh dist/portable/
           mkdir -p dist/portable/assets/icons
-          cp assets/icons/ikario-kitchen.png dist/portable/assets/icons/
-          tar -C dist/portable -czf dist/Uka-Kitchen-linux-x64-portable.tar.gz .
+          cp assets/icons/uka-kitchen.png dist/portable/assets/icons/
+          tar -C dist/portable -czf dist/UKA-Kitchen-linux-x64-portable.tar.gz .
           ls -lh dist/
 
       - name: Build single-file executable
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name Uka-Kitchen-linux-x64 \
+          pyinstaller --noconfirm --clean --onefile --windowed --name UKA-Kitchen-linux-x64 \
             --add-data "locales:locales" \
             --add-data "assets:assets" \
+            --add-data "plugins:plugins" \
             --add-data "binaries:binaries" \
             main.py
-          chmod +x dist/Uka-Kitchen-linux-x64
+          chmod +x dist/UKA-Kitchen-linux-x64
           ls -lh dist/
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Uka-Kitchen-linux
+          name: UKA-Kitchen-linux
           if-no-files-found: warn
           path: |
             dist/*.deb
             dist/*.tar.gz
-            dist/Uka-Kitchen-linux-x64
+            dist/UKA-Kitchen-linux-x64

@@ -1,0 +1,16 @@
+{
+  "codename": "generic-a-only",
+  "name": "Genérico A-only (GSI/Treble)",
+  "manufacturer": "Generic",
+  "abi": "arm64-v8a",
+  "partition_scheme": "a_only",
+  "super_size": 8589934592,
+  "super_name": "super",
+  "metadata_size": 65536,
+  "metadata_slots": 1,
+  "group_name": "main",
+  "dynamic_partitions": ["system", "vendor", "product"],
+  "preferred_fs": {"system": "erofs", "vendor": "erofs", "product": "erofs"},
+  "flags": {"vbmeta_patch": true},
+  "notes": "Template GSI/Treble A-only. Ajuste super_size via lpdump do dispositivo alvo."
+}

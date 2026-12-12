@@ -27,7 +27,7 @@ class UILogHandler(logging.Handler):
                 pass
 
 
-def setup_logger(name: str = "ikario", log_file: Optional[Path] = None, listener: Optional[LogListener] = None) -> logging.Logger:
+def setup_logger(name: str = "uka", log_file: Optional[Path] = None, listener: Optional[LogListener] = None) -> logging.Logger:
     logger = logging.getLogger(name)
     logger.setLevel(logging.DEBUG)
     logger.propagate = False
@@ -61,7 +61,7 @@ def setup_logger(name: str = "ikario", log_file: Optional[Path] = None, listener
     return logger
 
 
-def get_logger(name: str = "ikario") -> logging.Logger:
+def get_logger(name: str = "uka") -> logging.Logger:
     return logging.getLogger(name)
 
 

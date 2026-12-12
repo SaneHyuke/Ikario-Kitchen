@@ -15,9 +15,9 @@ from PySide6.QtWidgets import QApplication, QSplashScreen
 from core.config import APP_NAME, ASSETS_DIR, ensure_app_dirs
 
 from . import theme
-from .main_window import IkarioMainWindow, MainWindow
+from .main_window import MainWindow
 
-__all__ = ["MainWindow", "IkarioMainWindow", "create_app", "main"]
+__all__ = ["MainWindow", "create_app", "main"]
 
 
 def create_app(argv: Optional[list[str]] = None) -> QApplication:
@@ -28,7 +28,7 @@ def create_app(argv: Optional[list[str]] = None) -> QApplication:
         app = QApplication(list(argv or []))
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
-    app.setOrganizationName("Ikario")
+    app.setOrganizationName("UKA")
     theme.apply_theme(app)
     window = MainWindow()
     app.main_window = window  # type: ignore[attr-defined]

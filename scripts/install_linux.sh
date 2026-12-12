@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Instalador portátil do Ikario Kitchen para Linux (sem .deb e sem root).
+# Instalador portátil do UKA Kitchen para Linux (sem .deb e sem root).
 #
 # Uso:
 #   ./install-linux.sh [APP_DIR] [--prefix DIR] [--uninstall]
 #
-# - APP_DIR: pasta com o executável IkarioKitchen (padrão: ./IkarioKitchen)
+# - APP_DIR: pasta com o executável UKA-Kitchen (padrão: ./UKA-Kitchen)
 # - --prefix: destino (padrão: ~/.local)
 # - --uninstall: remove a instalação
 set -euo pipefail
@@ -26,34 +26,42 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-APP_DEST="${PREFIX}/opt/ikario-kitchen"
-BIN_PATH="${PREFIX}/bin/ikario-kitchen"
+APP_DEST="${PREFIX}/opt/uka-kitchen"
+BIN_PATH="${PREFIX}/bin/uka-kitchen"
 DESKTOP_DIR="${PREFIX}/share/applications"
-DESKTOP_FILE="${DESKTOP_DIR}/ikario-kitchen.desktop"
+DESKTOP_FILE="${DESKTOP_DIR}/uka-kitchen.desktop"
 ICON_DIR="${PREFIX}/share/icons/hicolor/256x256/apps"
-ICON_FILE="${ICON_DIR}/ikario-kitchen.png"
+ICON_FILE="${ICON_DIR}/uka-kitchen.png"
 
 if [ "$DO_UNINSTALL" = 1 ]; then
   rm -rf "$APP_DEST" "$BIN_PATH" "$DESKTOP_FILE" "$ICON_FILE" "$DESKTOP_DIR/mimeinfo.cache"
   command -v update-desktop-database >/dev/null 2>&1 && [ -d "$DESKTOP_DIR" ] && update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
   # Remove apenas diretórios vazios pertencentes à instalação.
   rmdir "$ICON_DIR" "$DESKTOP_DIR" "$(dirname "$BIN_PATH")" "$(dirname "$APP_DEST")" 2>/dev/null || true
-  echo "Ikario Kitchen removido de ${PREFIX}."
+  echo "UKA Kitchen removido de ${PREFIX}."
   exit 0
 fi
 
 if [ -z "$APP_SRC" ]; then
-  for candidate in ./IkarioKitchen ./dist/IkarioKitchen; do
+  for candidate in ./UKA-Kitchen ./dist/UKA-Kitchen ./UKAKitchen ./dist/UKAKitchen; do
     if [ -d "$candidate" ]; then APP_SRC="$candidate"; break; fi
   done
 fi
 
 if [ -z "$APP_SRC" ] || [ ! -d "$APP_SRC" ]; then
-  echo "ERRO: pasta do app não encontrada. Passe o caminho: ./install-linux.sh /caminho/IkarioKitchen" >&2
+  echo "ERRO: pasta do app não encontrada. Passe o caminho: ./install-linux.sh /caminho/UKA-Kitchen" >&2
   exit 1
 fi
-if [ ! -x "$APP_SRC/IkarioKitchen" ]; then
-  echo "ERRO: $APP_SRC/IkarioKitchen não é executável." >&2
+# Executável principal dentro da pasta do app (UKA-Kitchen ou legado UKAKitchen).
+APP_BIN=""
+for exe_name in UKA-Kitchen UKAKitchen; do
+  if [ -x "$APP_SRC/$exe_name" ]; then APP_BIN="$exe_name"; break; fi
+done
+if [ -z "$APP_BIN" ]; then
+  APP_BIN="$(find "$APP_SRC" -maxdepth 1 -type f -executable ! -name "*.so" | head -n 1 | xargs -r basename)"
+fi
+if [ -z "$APP_BIN" ] || [ ! -x "$APP_SRC/$APP_BIN" ]; then
+  echo "ERRO: $APP_SRC/UKA-Kitchen não é executável." >&2
   exit 1
 fi
 
@@ -61,30 +69,30 @@ echo "Instalando em ${PREFIX} (sem root)..."
 rm -rf "$APP_DEST"
 mkdir -p "$APP_DEST"
 cp -r "$APP_SRC"/. "$APP_DEST"/
-chmod +x "$APP_DEST/IkarioKitchen"
+chmod +x "$APP_DEST/$APP_BIN"
 
 mkdir -p "$(dirname "$BIN_PATH")"
 cat > "$BIN_PATH" <<EOF
 #!/usr/bin/env bash
-exec "${APP_DEST}/IkarioKitchen" "\$@"
+exec "${APP_DEST}/${APP_BIN}" "\$@"
 EOF
 chmod 755 "$BIN_PATH"
 
 mkdir -p "$DESKTOP_DIR" "$ICON_DIR"
 cat > "$DESKTOP_FILE" <<EOF
 [Desktop Entry]
-Name=Ikario Kitchen
+Name=UKA Kitchen
 Comment=Android ROM kitchen
 Exec=${BIN_PATH}
-Icon=ikario-kitchen
+Icon=uka-kitchen
 Terminal=false
 Type=Application
 Categories=Utility;Development;
-StartupWMClass=IkarioKitchen
+StartupWMClass=UKA-Kitchen
 EOF
 
-if [ -f "assets/icons/ikario-kitchen.png" ]; then
-  cp "assets/icons/ikario-kitchen.png" "$ICON_FILE"
+if [ -f "assets/icons/uka-kitchen.png" ]; then
+  cp "assets/icons/uka-kitchen.png" "$ICON_FILE"
 fi
 
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
@@ -96,6 +104,6 @@ echo "  comando: ${BIN_PATH}"
 echo "  menu:    ${DESKTOP_FILE}"
 echo
 case ":${PATH}:" in
-  *":${PREFIX}/bin:"*) echo "Rode: ikario-kitchen" ;;
+  *":${PREFIX}/bin:"*) echo "Rode: uka-kitchen" ;;
   *) echo "Adicione ${PREFIX}/bin ao PATH ou rode: ${BIN_PATH}" ;;
 esac

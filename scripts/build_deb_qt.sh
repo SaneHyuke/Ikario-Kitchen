@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Empacota a saída do PyInstaller (dist/Uka-Kitchen) em um .deb.
+# Empacota a saída do PyInstaller (dist/UKA-Kitchen) em um .deb.
 set -euo pipefail
 
 VERSION="${1:-26}"
 ARCH="amd64"
-PKG_NAME="ikario-kitchen"
+PKG_NAME="uka-kitchen"
 DIST_DIR="dist"
-APP_NAME="Uka-Kitchen"
+APP_NAME="UKA-Kitchen"
 APP_DIR="${DIST_DIR}/${APP_NAME}"
 STAGE="build/deb-qt/${PKG_NAME}_${VERSION}_${ARCH}"
 
@@ -17,15 +17,15 @@ fi
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/DEBIAN" \
-         "$STAGE/opt/ikario-kitchen" \
+         "$STAGE/opt/uka-kitchen" \
          "$STAGE/usr/share/applications" \
          "$STAGE/usr/share/icons/hicolor/256x256/apps" \
          "$STAGE/usr/share/pixmaps" \
          "$STAGE/usr/bin" \
          "$DIST_DIR"
 
-cp -r "$APP_DIR"/* "$STAGE/opt/ikario-kitchen/"
-chmod +x "$STAGE/opt/ikario-kitchen/$APP_NAME"
+cp -r "$APP_DIR"/* "$STAGE/opt/uka-kitchen/"
+chmod +x "$STAGE/opt/uka-kitchen/$APP_NAME"
 
 cat > "$STAGE/DEBIAN/control" <<EOF
 Package: ${PKG_NAME}
@@ -39,28 +39,28 @@ Description: UKA Kitchen - Android ROM kitchen (PySide6 desktop)
  A modern ROM kitchen for extracting, modifying and building Android firmware.
 EOF
 
-cat > "$STAGE/usr/share/applications/ikario-kitchen.desktop" <<EOF
+cat > "$STAGE/usr/share/applications/uka-kitchen.desktop" <<EOF
 [Desktop Entry]
 Name=UKA Kitchen
 Comment=Android ROM kitchen
-Exec=/usr/bin/ikario-kitchen
-Icon=ikario-kitchen
+Exec=/usr/bin/uka-kitchen
+Icon=uka-kitchen
 Terminal=false
 Type=Application
 Categories=Utility;Development;
-StartupWMClass=Uka-Kitchen
+StartupWMClass=UKA-Kitchen
 EOF
 
-cat > "$STAGE/usr/bin/ikario-kitchen" <<EOF
+cat > "$STAGE/usr/bin/uka-kitchen" <<EOF
 #!/usr/bin/env bash
-cd /opt/ikario-kitchen
-exec /opt/ikario-kitchen/${APP_NAME} "\$@"
+cd /opt/uka-kitchen
+exec /opt/uka-kitchen/${APP_NAME} "\$@"
 EOF
-chmod 755 "$STAGE/usr/bin/ikario-kitchen"
+chmod 755 "$STAGE/usr/bin/uka-kitchen"
 
-if [ -f "assets/icons/ikario-kitchen.png" ]; then
-  cp assets/icons/ikario-kitchen.png "$STAGE/usr/share/icons/hicolor/256x256/apps/ikario-kitchen.png"
-  cp assets/icons/ikario-kitchen.png "$STAGE/usr/share/pixmaps/ikario-kitchen.png"
+if [ -f "assets/icons/uka-kitchen.png" ]; then
+  cp assets/icons/uka-kitchen.png "$STAGE/usr/share/icons/hicolor/256x256/apps/uka-kitchen.png"
+  cp assets/icons/uka-kitchen.png "$STAGE/usr/share/pixmaps/uka-kitchen.png"
 fi
 
 dpkg-deb --build "$STAGE" "$DIST_DIR/${PKG_NAME}_${VERSION}_${ARCH}.deb"
