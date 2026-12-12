@@ -223,12 +223,23 @@
     },
     "fsck.erofs": {
       "category": "filesystem",
-      "description": "Verificar/extrair EROFS (fallback via fsck.erofs)",
+      "description": "Verificar/extrair EROFS (fallback do extract.erofs; build v1.8.10 genérico x86-64)",
       "required": false,
       "platforms": {
         "windows": "",
-        "linux_x64": "",
-        "android_arm64": ""
+        "linux_x64": {
+          "url": "https://github.com/sekaiacg/erofs-utils/releases/download/v1.8.10-251024/erofs-utils-v1.8.10-g878e67d4-251024-Linux_x86_64.zip",
+          "archive": "zip",
+          "member": "fsck.erofs",
+          "sha256": "dbb40d07e8e8ccbe9b0283ac249df511fe90b1720eeb10de65b49f7bf8d83baa",
+          "notes": "v1.9.x exige AVX2 (SIGILL em CPUs antigas); v1.8.10 é x86-64 genérico"
+        },
+        "android_arm64": {
+          "url": "https://github.com/sekaiacg/erofs-utils/releases/download/v1.8.10-251024/erofs-utils-v1.8.10-g878e67d4-251024-Android_arm64-v8a.zip",
+          "archive": "zip",
+          "member": "fsck.erofs",
+          "sha256": "20665fe96e496270712aa44921c0b6aeb35fc3c95cf4a2e18b609a67f452346f"
+        }
       }
     },
     "make_ext4fs": {

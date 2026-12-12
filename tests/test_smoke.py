@@ -34,6 +34,21 @@ class ManifestTests(unittest.TestCase):
             entry = data["tools"].get(name)
             self.assertIsNotNone(entry, f"{name} ausente do manifesto")
             self.assertIn("category", entry)
+        # Cobertura de URLs por plataforma: só ficam sem URL as exceções documentadas
+        # (signapk via shim/apksigner, fsck.erofs no Windows via Cygwin, lpflash no
+        # Windows e f2fs no Android via pacote do sistema).
+        allowed_without_url = {
+            "windows": {"lpflash", "fsck.erofs", "signapk"},
+            "linux_x64": {"signapk"},
+            "android_arm64": {"mkfs.f2fs", "sload.f2fs", "signapk"},
+        }
+        for plat, allowed in allowed_without_url.items():
+            for name in TOOLS:
+                if name not in allowed:
+                    self.assertIn(
+                        name, normalized[plat],
+                        f"{name} sem URL no manifesto para {plat}",
+                    )
 
     def test_schema_v1_shape(self):
         # Formato enviado pelo usuário (schema_version 1 + cross_platform_jars).
@@ -94,6 +109,19 @@ class BinaryManagerTests(unittest.TestCase):
             self.assertEqual(lin.tool_filename("avbtool"), "avbtool.py")
             self.assertEqual(lin.tool_filename("signapk"), "signapk")
 
+    def _serve_once(self, payload: bytes):
+        """Sobe um servidor HTTP local servindo `payload` como /toolbin."""
+        serve_dir = tempfile.mkdtemp()
+
+        class Quiet(SimpleHTTPRequestHandler):
+            def log_message(self, *a):  # noqa: D102
+                pass
+
+        Path(serve_dir, "toolbin").write_bytes(payload)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=serve_dir))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server, f"http://127.0.0.1:{server.server_address[1]}/toolbin"
+
     def test_download_progress_checksum_and_executable(self):
         try:
             import requests  # noqa: F401
@@ -101,25 +129,14 @@ class BinaryManagerTests(unittest.TestCase):
             self.skipTest("requests não instalado")
         payload = b"\x7fELF fake-tool-binary"
         sha = hashlib.sha256(payload).hexdigest()
-        with tempfile.TemporaryDirectory() as serve_dir, tempfile.TemporaryDirectory() as tmp:
-            Path(serve_dir, "toolbin").write_bytes(payload)
-
-            class Quiet(SimpleHTTPRequestHandler):
-                def log_message(self, *a):  # noqa: D102
-                    pass
-
-            server = ThreadingHTTPServer(
-                ("127.0.0.1", 0), partial(Quiet, directory=serve_dir)
-            )
-            port = server.server_address[1]
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
+        server, url = self._serve_once(payload)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
                 mgr = _manager(tmp)
                 progress = []
                 dest = mgr.download_tool(
                     "faktool",
-                    {"url": f"http://127.0.0.1:{port}/toolbin", "sha256": sha},
+                    {"url": url, "sha256": sha},
                     on_progress=lambda done, total: progress.append(done),
                 )
                 self.assertTrue(dest.exists())
@@ -128,11 +145,71 @@ class BinaryManagerTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     mgr.download_tool(
                         "faktool",
-                        {"url": f"http://127.0.0.1:{port}/toolbin", "sha256": "0" * 64},
+                        {"url": url, "sha256": "0" * 64},
                     )
                 self.assertFalse(dest.exists())  # checksum inválido remove o arquivo
-            finally:
-                server.shutdown()
+        finally:
+            server.shutdown()
+
+    def test_download_sha256_optional_when_empty_or_null(self):
+        try:
+            import requests  # noqa: F401
+        except ImportError:
+            self.skipTest("requests não instalado")
+        payload = b"tool-without-pinned-checksum"
+        server, url = self._serve_once(payload)
+        try:
+            for sha_value in ("", None):
+                with tempfile.TemporaryDirectory() as tmp:
+                    mgr = _manager(tmp)
+                    dest = mgr.download_tool("faktool", {"url": url, "sha256": sha_value})
+                    self.assertEqual(dest.read_bytes(), payload)
+            with tempfile.TemporaryDirectory() as tmp:
+                mgr = _manager(tmp)
+                dest = mgr.download_tool("faktool", {"url": url})  # sem a chave sha256
+                self.assertEqual(dest.read_bytes(), payload)
+        finally:
+            server.shutdown()
+
+    def test_resolve_fallback_system_dirs(self):
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            mgr = _manager(tmp)
+            fake_dir = Path(tmp) / "sbin"
+            fake_dir.mkdir()
+            fake = fake_dir / "simg2img"
+            fake.write_text("#!/bin/sh\n", encoding="utf-8")
+            fake.chmod(0o755)
+            empty_path = str(Path(tmp) / "emptybin")
+            Path(empty_path).mkdir()
+            with mock.patch.dict(os.environ, {"PATH": empty_path}), \
+                    mock.patch.object(BinaryManager, "_system_dirs", return_value=[fake_dir]):
+                status = mgr.resolve("simg2img")
+            self.assertTrue(status.exists)
+            self.assertEqual(status.source, "system")
+            self.assertEqual(status.path, fake)
+
+    def test_link_system_tools_creates_symlinks(self):
+        import os
+        from unittest import mock
+
+        if os.name != "posix":
+            self.skipTest("symlinks POSIX apenas")
+        with tempfile.TemporaryDirectory() as tmp:
+            mgr = _manager(tmp)
+            sysbin = Path(tmp) / "usrbin"
+            sysbin.mkdir()
+            fake = sysbin / "simg2img"
+            fake.write_text("#!/bin/sh\n", encoding="utf-8")
+            fake.chmod(0o755)
+            with mock.patch.dict(os.environ, {"PATH": str(sysbin)}):
+                links = mgr.link_system_tools()
+                status = mgr.resolve("simg2img")
+            self.assertTrue(any(p.name == "simg2img" for p in links))
+            self.assertTrue((mgr.bin_dir / "simg2img").is_symlink())
+            self.assertEqual(status.source, "bundled")
 
 
 class AvbTests(unittest.TestCase):

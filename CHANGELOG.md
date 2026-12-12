@@ -55,6 +55,15 @@ Todas as mudanças notáveis do UKA Kitchen. Formato inspirado em
   `--add-data plugins` incluído nos builds Windows/Linux.
 
 ### Corrigido
+- **“24 binários faltando” ao abrir o app**: as ferramentas sem URL no Linux
+  (`fsck.erofs`, `signapk`) agora têm fonte — `fsck.erofs` estático do
+  erofs-utils (v1.8.10 genérico; a v1.9.x exige AVX2) e o shim `signapk`
+  também instalado pelo diálogo Gerenciar Binários. O `BinaryManager` passou
+  a procurar também em `/usr/sbin`/`/sbin` (PATH de sessão gráfica costuma
+  excluí-los) e a criar symlinks em `binaries/linux_x64/` para ferramentas
+  já instaladas via pacotes do sistema. `sha256` vazio/`null` é tratado
+  como opcional e não bloqueia o download (entradas do build-tools seguem
+  sem hash fixado).
 - URLs mortas do manifesto antigo: `signapk.jar` (repositório removido; no
   Windows o fluxo principal é o `apksigner.jar`) e `baksmali` 3.0.12
   (passa a usar o jar do Google Maven).

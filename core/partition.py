@@ -65,8 +65,9 @@ class PartitionManager:
                 # extract.erofs -x -i <img> -o <out>
                 run_cmd([tool.path, "-x", "-i", img, "-o", out])
                 return {"fs": "erofs", "image": str(img), "output": str(out), "method": "extract.erofs"}
-            # Fallback: fsck.erofs can extract with --extract=<dir> on many distros
-            fsck = shutil.which("fsck.erofs")
+            # Fallback: fsck.erofs can extract with --extract=<dir> on many distros.
+            # ensure_tool cobre binário baixado, PATH e diretórios do sistema (/usr/sbin etc.).
+            fsck = self.binaries.ensure_tool("fsck.erofs")
             if fsck:
                 run_cmd([fsck, f"--extract={out}", "--overwrite", img])
                 return {"fs": "erofs", "image": str(img), "output": str(out), "method": "fsck.erofs"}

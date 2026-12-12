@@ -192,12 +192,20 @@ class BinariesDialog(QDialog):
         self.progress_label.setText(self.state.t("binaries.downloading"))
 
         def work():
-            return self.state.binaries.install_from_manifest(
+            installed = self.state.binaries.install_from_manifest(
                 manifest,
                 only=only,
                 force=force,
                 on_progress=lambda tool, done, total: self._signals.progress.emit(tool, done, total or 0),
             )
+            # Complementos sem URL no manifesto: symlinks para ferramentas já
+            # instaladas no sistema (Linux) e o shim signapk (Linux/Android).
+            installed = list(installed)
+            installed.extend(self.state.binaries.link_system_tools())
+            shim = self.state.binaries.install_signapk_shim()
+            if shim is not None:
+                installed.append(shim)
+            return installed
 
         QThreadPool.globalInstance().start(_Worker(work, self._signals))
 

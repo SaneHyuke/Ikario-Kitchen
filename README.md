@@ -90,7 +90,9 @@ chmod +x UKA-Kitchen-linux-x64
 
 O UKA Kitchen resolve binários nesta ordem:
 1. `binaries/<plataforma>/` (empacotado/local, baixado pelo gerenciador)
-2. PATH do sistema
+2. PATH do sistema — incluindo `/usr/sbin`, `/sbin` (onde vivem `mke2fs`, `mkfs.f2fs` etc., mesmo quando a sessão gráfica iniciou com PATH enxuto) e, no Windows, o 7-Zip em `Program Files`
+
+No Linux, ao baixar os faltantes o app também cria symlinks em `binaries/linux_x64/` para as ferramentas já instaladas via pacotes do sistema presentes no Mint/Ubuntu (`7z`, `simg2img`, `mke2fs`, `mkfs.f2fs`, `fsck.erofs`, ...), então elas passam a aparecer como disponíveis sem download extra.
 
 Plataformas: `windows`, `linux_x64`, `android_arm64`
 

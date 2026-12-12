@@ -247,6 +247,28 @@ class BinaryManager:
     def tool_filename(self, name: str) -> str:
         return NAME_OVERRIDES.get(self.platform_key, {}).get(name, name)
 
+    def _system_dirs(self) -> List[Path]:
+        """Diretórios padrão de ferramentas do sistema fora do PATH típico.
+
+        Sessões gráficas (ex.: Linux Mint aberto pelo menu) podem ter um PATH
+        sem ``/usr/sbin``/``/sbin``, onde vivem ``mke2fs``/``mkfs.f2fs`` etc.;
+        no Windows o 7-Zip instalado não entra no PATH por padrão.
+        """
+        if self.platform_key == "windows":
+            dirs = []
+            for env_key, fallback in (
+                ("ProgramFiles", r"C:\Program Files"),
+                ("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+            ):
+                dirs.append(Path(os.environ.get(env_key, fallback)) / "7-Zip")
+            return dirs
+        return [
+            Path("/usr/local/sbin"),
+            Path("/usr/sbin"),
+            Path("/sbin"),
+            Path("/usr/local/bin"),
+        ]
+
     def resolve(self, name: str) -> ToolStatus:
         filename = self.tool_filename(name)
         names = [filename]
@@ -269,7 +291,54 @@ class BinaryManager:
             if system:
                 p = Path(system)
                 return ToolStatus(name, p, True, os.access(p, os.X_OK), "system")
+            for folder in self._system_dirs():
+                p = folder / cand_name
+                if p.is_file():
+                    return ToolStatus(name, p, True, os.access(p, os.X_OK), "system")
         return ToolStatus(name, self.bin_dir / filename, False, False, "missing")
+
+    def link_system_tools(self) -> List[Path]:
+        """Cria symlinks em ``binaries/<plataforma>/`` para ferramentas do sistema.
+
+        Linux/Android (POSIX): ferramentas já instaladas via pacotes
+        (``simg2img``, ``mke2fs``, ...) passam a ser encontradas como
+        empacotadas, mesmo com um PATH de sessão gráfica enxuto.
+        Só age quando a plataforma alvo é a do host (nunca para cross-fetch).
+        """
+        created: List[Path] = []
+        if platform.system().lower() == "windows" or os.name != "posix":
+            return created
+        if self.platform_key != get_platform_key():
+            return created
+        self.bin_dir.mkdir(parents=True, exist_ok=True)
+        for name in TOOLS:
+            status = self.resolve(name)
+            if status.source != "system" or not status.path:
+                continue
+            link = self.bin_dir / self.tool_filename(name)
+            if link.exists() or link.is_symlink():
+                continue
+            try:
+                link.symlink_to(status.path)
+                created.append(link)
+                log.info("Symlink do sistema: %s -> %s", link, status.path)
+            except OSError as exc:
+                log.warning("Não foi possível criar symlink para %s: %s", name, exc)
+        return created
+
+    def install_signapk_shim(self) -> Optional[Path]:
+        """Instala o shim ``signapk`` (script sobre o apksigner) em Linux/Android."""
+        if self.platform_key == "windows":
+            return None
+        shim = ROOT_DIR / "scripts" / "shims" / "signapk"
+        dest = self.bin_dir / "signapk"
+        if not shim.exists() or dest.exists():
+            return None
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(shim, dest)
+        self.ensure_executable(dest)
+        log.info("Shim signapk instalado: %s", dest)
+        return dest
 
     def status_all(self) -> List[ToolStatus]:
         return [self.resolve(t) for t in TOOLS]

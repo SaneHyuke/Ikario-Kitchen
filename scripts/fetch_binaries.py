@@ -11,7 +11,6 @@ Uso:
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 from pathlib import Path
 
@@ -22,19 +21,13 @@ from core.binary_manager import PLATFORMS, BinaryManager
 from core.config import ensure_app_dirs
 
 
-def _install_shim(manager: BinaryManager) -> bool:
-    """Ferramenta vendorizada (cross-platform) que não vem de URL: shim signapk."""
-    if manager.platform_key == "windows":
-        return False
-    shim = Path(__file__).resolve().parent / "shims" / "signapk"
-    dest = manager.bin_dir / "signapk"
-    if shim.exists() and not dest.exists():
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(shim, dest)
-        manager.ensure_executable(dest)
-        print(f"installed (shim): {dest}")
-        return True
-    return False
+def _finish(manager: BinaryManager) -> None:
+    """Complementos sem URL: shim signapk + symlinks para ferramentas do sistema."""
+    shim = manager.install_signapk_shim()
+    if shim is not None:
+        print(f"installed (shim): {shim}")
+    for link in manager.link_system_tools():
+        print(f"linked (system): {link}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -69,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
         print()
         for path in installed:
             print(f"installed: {path}")
-        _install_shim(manager)
+        _finish(manager)
 
     print("\nStatus:")
     ok = 0
