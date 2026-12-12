@@ -12,7 +12,7 @@
 
 - **Desktop:** Windows (portátil `.zip`) e Linux (`.deb`, portátil `.tar.gz` e executável único).
 - **Android:** APK via Qt for Android (`pyside6-android-deploy`), apenas manual no CI.
-- **UI moderna:** Material 3 Expressive dark (verde-menta `#52DFB0`), rail de navegação compacto, tabelas densas e console de logs em tempo real.
+- **UI moderna:** Material 3 Expressive dark (verde-menta `#52DFB0`), rail de navegação compacto, tabelas densas e console de logs em tempo real. Tema alternativo **Cyberpunk Neon HUD** (ciano `#00F0FF` + violeta `#A855F7` + esmeralda `#10B981`, `ui_qt/theme_cyber_hud.qss`) alternável ao vivo em Configurações → Tema da interface, com medidores circulares de telemetria (binários/super/AVB) e matriz visual das partições do `super.img` alimentados por dados reais (`ui_qt/cyber_widgets.py`).
 - **Gerenciador de projetos:** criar, abrir, limpar e alternar projetos (`projects/<nome>/input|work|output`).
 - **Extração inteligente (auto-detecção):** `.zip`, `.tar`, `.tar.md5`, `.ozip`, `payload.bin`, `super.img` e imagens `.img`.
 - **Partições / FS:** detecção e extração/repack para **EROFS**, **EXT4** e **F2FS** (via ferramentas externas).

@@ -22,7 +22,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from core.avb import avb_flags
+
 from .. import theme
+from ..cyber_widgets import CircularHudGauge
 from ..widgets import Card, SectionHeader, hint, human_size, muted, path_row, read_only_text
 from .base_view import BaseView
 
@@ -438,6 +441,7 @@ class CompileView(BaseView):
         avb_row.addWidget(self.avb_partition)
         avb_row.addWidget(QLabel(t("avb.key")))
         self.avb_key = QComboBox()
+        self.avb_key.currentIndexChanged.connect(lambda *_a: self._update_avb_gauge())
         avb_row.addWidget(self.avb_key, 1)
         avb_row.addWidget(QLabel(t("avb.rollback")))
         self.avb_rollback = QSpinBox()
@@ -448,8 +452,10 @@ class CompileView(BaseView):
 
         self.avb_disable_verification = QCheckBox(t("avb.disable_verification"))
         self.avb_disable_verification.setChecked(True)
+        self.avb_disable_verification.toggled.connect(lambda *_a: self._update_avb_gauge())
         avb_card.add(self.avb_disable_verification)
         self.avb_disable_hashtree = QCheckBox(t("avb.disable_hashtree"))
+        self.avb_disable_hashtree.toggled.connect(lambda *_a: self._update_avb_gauge())
         avb_card.add(self.avb_disable_hashtree)
 
         self.avb_output = QLineEdit()
@@ -469,6 +475,8 @@ class CompileView(BaseView):
             avb_buttons.addWidget(btn)
         avb_buttons.addStretch(1)
         avb_card.add_layout(avb_buttons)
+        self.avb_gauge = CircularHudGauge("AVB2 STATUS", "—", "--", 0, "#A855F7")
+        avb_card.add(self.avb_gauge)
         self.avb_result = read_only_text(90)
         avb_card.add(self.avb_result)
         avb_card.add(hint(t("avb.hint")))
@@ -551,6 +559,22 @@ class CompileView(BaseView):
         self.avb_key.addItem(self.t("avb.default_key"), "")
         for key in self.state.avb.available_keys():
             self.avb_key.addItem(key.name, str(key))
+        self._update_avb_gauge()
+
+    def _update_avb_gauge(self) -> None:
+        if not hasattr(self, "avb_gauge"):
+            return
+        tool_ok = self.state.binaries.resolve("avbtool").exists
+        flags = avb_flags(
+            self.avb_disable_verification.isChecked(),
+            self.avb_disable_hashtree.isChecked(),
+        )
+        algo = self.state.avb.algorithm_for_key(self._avb_key_path())
+        self.avb_gauge.set_value(
+            100 if tool_ok else 0,
+            "OK" if tool_ok else "--",
+            f"{algo} // FLAGS={flags}",
+        )
 
     def _avb_key_path(self) -> Optional[Path]:
         data = self.avb_key.currentData()

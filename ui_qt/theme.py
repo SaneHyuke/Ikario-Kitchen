@@ -138,6 +138,57 @@ def app_qss() -> str:
 
 
 # ---------------------------------------------------------------------------
+# Cyberpunk Neon HUD theme (alternative skin, same selectors as theme.qss)
+# ---------------------------------------------------------------------------
+_CYBER_QSS_PATH = Path(__file__).with_name("theme_cyber_hud.qss")
+
+CYBER_TOKENS: dict[str, str] = {
+    "surface": "#070B11",
+    "on_surface": "#DCE8F5",
+    "surface_container_lowest": "#05080D",
+    "surface_container": "#0B131E",
+    "surface_container_high": "#0E1A28",
+    "primary": "#00F0FF",
+    "on_primary": "#04131A",
+    "inverse_surface": "#0B131E",
+    "inverse_on_surface": "#DCE8F5",
+    "on_surface_variant": "#6B88A6",
+    "error": "#F87171",
+}
+
+
+def cyber_qss() -> str:
+    """Load the literal Cyberpunk Neon HUD stylesheet."""
+    try:
+        return _CYBER_QSS_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return app_qss()
+
+
+def _ui_settings():
+    from PySide6.QtCore import QSettings
+
+    return QSettings("UKA", "UKA Kitchen")
+
+
+def is_cyber_enabled() -> bool:
+    """Whether the user picked the Cyber HUD skin (persisted in QSettings)."""
+    try:
+        return bool(_ui_settings().value("ui/cyber_hud", False, type=bool))
+    except Exception:
+        return False
+
+
+def set_cyber_enabled(app: QApplication, enabled: bool) -> None:
+    """Persist the skin choice and re-apply it live."""
+    try:
+        _ui_settings().setValue("ui/cyber_hud", bool(enabled))
+    except Exception:
+        pass
+    apply_theme(app, cyber=enabled)
+
+
+# ---------------------------------------------------------------------------
 # Typography
 # ---------------------------------------------------------------------------
 def font(size: float = 13, weight: Optional[QFont.Weight] = None, mono: bool = False) -> QFont:
@@ -244,13 +295,20 @@ def _apply_palette(app: QApplication, tokens: dict[str, str]) -> None:
     app.setPalette(palette)
 
 
-def apply_theme(app: QApplication) -> None:
-    """Apply fonts, palette and the global dark stylesheet. Idempotent."""
+def apply_theme(app: QApplication, cyber: bool = False) -> None:
+    """Apply fonts, palette and stylesheet. Idempotent.
+
+    ``cyber=True`` troca a pele para o Cyberpunk Neon HUD
+    (``theme_cyber_hud.qss``) mantendo os mesmos seletores da UI.
+    """
     try:
         app.setStyle("Fusion")
     except Exception:
         pass
     app.setFont(font(10))
-    tokens = palette_tokens()
-    _apply_palette(app, tokens)
-    app.setStyleSheet(app_qss())
+    if cyber:
+        _apply_palette(app, CYBER_TOKENS)
+        app.setStyleSheet(cyber_qss())
+    else:
+        _apply_palette(app, palette_tokens())
+        app.setStyleSheet(app_qss())

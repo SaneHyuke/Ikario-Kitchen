@@ -29,7 +29,7 @@ def create_app(argv: Optional[list[str]] = None) -> QApplication:
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
     app.setOrganizationName("UKA")
-    theme.apply_theme(app)
+    theme.apply_theme(app, cyber=theme.is_cyber_enabled())
     window = MainWindow()
     app.main_window = window  # type: ignore[attr-defined]
     return app

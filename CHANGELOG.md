@@ -6,6 +6,13 @@ Todas as mudanças notáveis do UKA Kitchen. Formato inspirado em
 ## [Não lançado]
 
 ### Adicionado
+- **Tema Cyberpunk Neon HUD** (`ui_qt/theme_cyber_hud.qss`, ciano `#00F0FF` +
+  violeta `#A855F7` + esmeralda `#10B981`) como pele alternativa ao Material 3
+  Mint, alternável ao vivo em Configurações (persistido via `QSettings`) e
+  cobrindo os mesmos seletores da UI atual. Novos widgets
+  `ui_qt/cyber_widgets.py`: `CircularHudGauge` (binários no Dashboard, AVB2 na
+  aba Boot) e `SuperMatrixVisualizer` (matriz proporcional do `super.img` na
+  aba Super, alimentada pelo `lpdump` real via `set_data()`).
 - **Gerenciador de Binários** (Configurações → Gerenciar Binários): status
   Instalado/Faltando por ferramenta, download dos faltantes com progresso e
   verificação SHA-256. Manifesto v2 em `binaries/manifest.json` (com

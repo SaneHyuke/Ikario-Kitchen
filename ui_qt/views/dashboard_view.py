@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import theme
+from ..cyber_widgets import CircularHudGauge
 from ..widgets import Card, SectionHeader, hint, human_size, table_item
 from .base_view import BaseView
 
@@ -29,6 +30,7 @@ class DashboardView(BaseView):
         self._build()
         self.state.projects_changed.connect(self.refresh)
         self.state.project_changed.connect(self.refresh)
+        self.state.binaries_changed.connect(self.refresh)
         self.refresh()
 
     def _build(self) -> None:
@@ -58,7 +60,10 @@ class DashboardView(BaseView):
         status.addWidget(self.project_chip, 1)
         status.addWidget(self.count_chip, 1)
         status.addWidget(self.size_chip, 1)
-        status.addStretch(2)
+        gauge_card = Card(padding=6)
+        self.bin_gauge = CircularHudGauge("BINÁRIOS", "—", "0/24", 0, theme.SUCCESS)
+        gauge_card.add(self.bin_gauge)
+        status.addWidget(gauge_card, 1)
         self.import_button = theme.make_button("Importar firmware", "filled", "⇧")
         self.import_button.clicked.connect(lambda: self.navigate_requested.emit("extract"))
         status.addWidget(self.import_button)
@@ -187,6 +192,12 @@ class DashboardView(BaseView):
 
     def refresh(self, *_args) -> None:
         project = self.state.current_project
+        try:
+            ok, total = self.state.binary_counts()
+        except Exception:
+            ok, total = 0, 0
+        pct = int(ok * 100 / total) if total else 0
+        self.bin_gauge.set_value(pct, f"{ok}/{total}", f"{pct}% disponíveis")
         self._image_paths = []
         if project is not None:
             found: dict[str, Path] = {}

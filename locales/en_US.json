@@ -510,5 +510,9 @@
   "profiles.no_images": "Add partition images to validate sizes.",
   "profiles.used": "Used",
   "profiles.too_big_question": "Build super.img anyway?",
-  "profiles.imported": "Profile imported"
+  "profiles.imported": "Profile imported",
+  "settings.theme_section": "Interface theme",
+  "theme.material": "Material 3 Mint",
+  "theme.cyber": "Cyberpunk Neon HUD",
+  "super.matrix_title": "DYNAMIC PARTITION VISUALIZER // SUPER.IMG MATRIX"
 }

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import theme
+from ..cyber_widgets import CircularHudGauge, SuperMatrixVisualizer
 from ..widgets import (
     Card,
     SectionHeader,
@@ -327,6 +328,10 @@ class ProjectView(BaseView):
         self.super_table = data_table([t("super.partition"), t("super.group_col"), t("super.size"), t("super.readonly")])
         self.super_table.setMinimumHeight(180)
         inspect_card.add(self.super_table)
+        self.super_gauge = CircularHudGauge("SUPER CAPACITY", "—", "0%", 0, "#00F0FF")
+        inspect_card.add(self.super_gauge)
+        self.super_matrix = SuperMatrixVisualizer(title=t("super.matrix_title"))
+        inspect_card.add(self.super_matrix)
         layout.addWidget(inspect_card)
 
         images_card = Card()
@@ -402,6 +407,19 @@ class ProjectView(BaseView):
             self.super_info.setText(
                 f"{self.t('super.image')}: {result.get('image', '')} | {self.t('super.size')}: {size}"
                 f" | {self.t('super.used')}: {result.get('used', 0)} | {self.t('super.free')}: {result.get('free_estimate', '')}"
+            )
+            # Matriz visual + gauge alimentados pelo lpdump real.
+            parts = [
+                (str(p.get("name") or ""), int(p.get("size") or 0))
+                for p in result.get("partitions", [])
+            ]
+            total = int(size or 0) or None
+            used = sum(s for _n, s in parts)
+            self.super_matrix.set_data(parts, total)
+            pct = int(used * 100 / total) if total else 0
+            self.super_gauge.set_value(
+                pct, f"{pct}%",
+                f"{human_size(used)} / {human_size(total) if total else '?'}",
             )
             self.state.set_status(self.t("super.inspect_done"))
 

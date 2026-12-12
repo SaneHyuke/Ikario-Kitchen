@@ -7,6 +7,7 @@ from typing import Optional
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -57,6 +58,17 @@ class SettingsView(BaseView):
         language_card.add(self.language)
         language_card.add(hint(t("settings.language")))
         column.addWidget(language_card)
+
+        theme_card = Card()
+        theme_card.add(SectionHeader(t("settings.theme_section"), glyph="◈"))
+        self.theme_combo = QComboBox()
+        self.theme_combo.addItem(t("theme.material"), "material")
+        self.theme_combo.addItem(t("theme.cyber"), "cyber")
+        self.theme_combo.setCurrentIndex(1 if theme.is_cyber_enabled() else 0)
+        self.theme_combo.setFixedWidth(260)
+        self.theme_combo.activated.connect(self._change_theme)
+        theme_card.add(self.theme_combo)
+        column.addWidget(theme_card)
 
         env_card = Card()
         env_card.add(SectionHeader(t("settings.environment"), glyph="◎"))
@@ -166,6 +178,13 @@ class SettingsView(BaseView):
         dialog = BinariesDialog(self.state, self)
         dialog.exec()
         self.refresh_binaries()
+
+    def _change_theme(self, _index: int = 0) -> None:
+        cyber = self.theme_combo.currentData() == "cyber"
+        app = QApplication.instance()
+        if app is not None:
+            theme.set_cyber_enabled(app, cyber)
+        self.state.toast(self.t("theme.cyber") if cyber else self.t("theme.material"))
 
     def _change_locale(self, locale: str) -> None:
         if locale and locale != self.state.i18n.locale:
